@@ -1,0 +1,69 @@
+/*
+ * SmartTranslate styles.
+ * GPL-3.0-or-later.
+ */
+
+.vc-st-accessory {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-left: 2px solid var(--brand-experiment, #5865f2);
+    color: var(--text-normal);
+    font-size: 0.9375rem;
+    white-space: pre-wrap;
+}
+
+.vc-st-accessory-error {
+    color: var(--text-danger);
+}
+
+.vc-st-accessory-icon {
+    flex: 0 0 auto;
+    opacity: 0.8;
+}
+
+.vc-st-meta {
+    display: block;
+    width: 100%;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.vc-st-original {
+    display: block;
+    width: 100%;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+}
+
+.vc-st-warning {
+    display: block;
+    width: 100%;
+    color: var(--text-warning);
+    font-size: 0.75rem;
+}
+
+.vc-st-link-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-link);
+    font: inherit;
+    cursor: pointer;
+}
+
+.vc-st-link-button:hover {
+    text-decoration: underline;
+}
+
+.vc-st-icon {
+    color: currentColor;
+}
+
+.vc-st-auto-translate {
+    color: var(--text-positive, #248046);
+}

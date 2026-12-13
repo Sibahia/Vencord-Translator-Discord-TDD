@@ -25,4 +25,15 @@ All notable changes to this project are documented here. Format based on
 - Branch protection rulesets for a solo maintainer and for two reviewers.
 - OpenCode agents, commands and project skills.
 
+### Added — plugin port
+
+- Vencord entry points: message context menu (selection or message), message popover button,
+  inline translation accessory, chat bar auto-translate toggle, and pre-send auto-translation.
+- Settings: provider, API key, endpoint/model overrides, target language, context toggle and
+  size, auto-translate.
+- Desktop native helper `request` with HTTPS-only validation, private-host blocking, redirects
+  disabled, 60s timeout cap and only status/body/Retry-After returned to the renderer.
+- Accessory states: loading, error, translation with optional original, dismiss and a warning
+  when placeholders could not be restored.
+
 [Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/main...HEAD
