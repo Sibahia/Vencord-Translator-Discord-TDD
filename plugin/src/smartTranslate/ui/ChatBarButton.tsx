@@ -1,0 +1,52 @@
+/*
+ * SmartTranslate — icon and chat bar button.
+ * GPL-3.0-or-later. Derived from Vencord's translate plugin.
+ */
+
+import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
+import { classes } from "@utils/misc";
+import { IconComponent } from "@utils/types";
+import { showToast } from "@webpack/common";
+
+import { settings } from "../settings";
+import { cl } from "../utils";
+
+export const SmartTranslateIcon: IconComponent = ({ height = 20, width = 20, className }) => (
+    <svg
+        viewBox="0 96 960 960"
+        height={height}
+        width={width}
+        className={classes(cl("icon"), className)}
+    >
+        <path
+            fill="currentColor"
+            d="m475 976 181-480h82l186 480h-87l-41-126H604l-47 126h-82Zm151-196h142l-70-194h-2l-70 194Zm-466 76-55-55 204-204q-38-44-67.5-88.5T190 416h87q17 33 37.5 62.5T361 539q45-47 75-97.5T487 336H40v-80h280v-80h80v80h280v80H567q-22 69-58.5 135.5T419 598l98 99-30 81-127-122-200 200Z"
+        />
+    </svg>
+);
+
+export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }) => {
+    const { autoTranslate } = settings.use(["autoTranslate"]);
+
+    if (!isMainChat) return null;
+
+    return (
+        <ChatBarButton
+            tooltip={autoTranslate
+                ? "SmartTranslate: auto-translate is on. Click to turn it off."
+                : "SmartTranslate: auto-translate is off. Click to turn it on."}
+            onClick={() => {
+                settings.store.autoTranslate = !autoTranslate;
+
+                if (!settings.store.apiKey) {
+                    showToast({
+                        text: "SmartTranslate: add an API key in the plugin settings.",
+                        variant: "critical"
+                    });
+                }
+            }}
+        >
+            <SmartTranslateIcon className={cl({ "auto-translate": autoTranslate })} />
+        </ChatBarButton>
+    );
+};

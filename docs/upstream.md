@@ -19,6 +19,8 @@ Verified facts that differ from older design notes:
 | lint is ESLint | Vencord runs `oxlint` (`pnpm lint`) |
 | `translate(kind, text)` has context | the upstream signature has no message id; ids must be threaded |
 | Vencord requires pnpm 10 | `packageManager` is `pnpm@12.15.0`, Node >= 22 |
+| `onBeforeMessageSend(_, message)` gives a full `Message` | it gives a pre-send `MessageObject` with no `id`/`channel_id`; read the `channelId` argument and mutate `message.content` |
+| userplugins cannot ship a native helper | they can: the native build globs `src/userplugins/*/native.ts` and registers `pluginHelpers.SmartTranslate` |
 
 ## Drift procedure
 
