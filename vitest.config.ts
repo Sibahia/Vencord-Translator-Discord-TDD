@@ -21,6 +21,7 @@ export default defineConfig({
             provider: "v8",
             reporter: ["text", "lcovonly"],
             include: [
+                "plugin/src/smartTranslate/native.ts",
                 "plugin/src/smartTranslate/core/**/*.ts",
                 "plugin/src/smartTranslate/providers/**/*.ts",
             ],

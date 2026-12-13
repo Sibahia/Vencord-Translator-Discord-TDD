@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint:repo": "oxlint tests scripts plugin/src/smartTranslate/core plugin/src/smartTranslate/providers",
+    "lint:repo": "oxlint tests scripts plugin/src/smartTranslate/native.ts plugin/src/smartTranslate/core plugin/src/smartTranslate/providers",
     "sync": "node scripts/sync-to-vencord.mjs",
     "upstream": "node scripts/check-upstream.mjs",
     "verify": "node scripts/verify.mjs"

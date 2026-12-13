@@ -16,7 +16,7 @@ All notable changes to this project are documented here. Format based on
 - OpenAI-compatible provider adapter with injected `fetch`, endpoint validation and status
   mapping (401/403, 429 with `Retry-After`, 5xx, network, abort, timeout).
 - Vitest suite (units, adversarial fixtures, mocked-fetch integration) with coverage thresholds
-  over `core/` and `providers/`.
+  over `core/`, `providers/` and the desktop `native.ts` helper.
 - Repository invariant tests: AGENTS.md size, pinned upstream lockfile, zero runtime
   dependencies, `core/` purity, documented skills.
 - Scripts: `sync-to-vencord.mjs`, `check-upstream.mjs`, `verify.mjs`.
@@ -33,6 +33,9 @@ All notable changes to this project are documented here. Format based on
   size, auto-translate.
 - Desktop native helper `request` with HTTPS-only validation, private-host blocking, redirects
   disabled, 60s timeout cap and only status/body/Retry-After returned to the renderer.
+- 21 tests for the desktop helper: URL/credential/private-host rejection, header forwarding,
+  transport error mapping and the default, custom and capped timeouts. The helper imports no
+  Electron types so it runs in Node.
 - Accessory states: loading, error, translation with optional original, dismiss and a warning
   when placeholders could not be restored.
 

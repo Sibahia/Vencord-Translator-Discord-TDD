@@ -62,7 +62,8 @@
         { "action": "edit", "resource": "*.md", "effect": "allow" },
         { "action": "edit", "resource": "*.json*", "effect": "allow" },
         { "action": "edit", "resource": ".github/**", "effect": "allow" },
-        { "action": "edit", "resource": ".opencode/**", "effect": "allow" }
+        { "action": "edit", "resource": ".opencode/**", "effect": "allow" },
+        { "action": "edit", "resource": "vitest.config.ts", "effect": "allow" }
       ]
     }
   }
