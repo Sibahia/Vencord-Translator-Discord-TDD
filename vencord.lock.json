@@ -1,0 +1,18 @@
+{
+  "repository": "Vendicated/Vencord",
+  "ref": "main",
+  "commit": "7d6d15f29979cd557232362909290060dbc22cdc",
+  "checkedAt": "2026-12-13",
+  "pluginPath": "src/plugins/translate",
+  "files": {
+    "index.tsx": "a0fc8da891687d25f243fb51f61c5efbdb95ba06",
+    "settings.tsx": "5c65c8d026400076e323530e3dd6403b03ba4968",
+    "utils.ts": "eb6827423efc7b369c2762e1fb0a345f5fad19df",
+    "native.ts": "93c7a25f8b07f031b94b7c818d334d491f597879",
+    "languages.ts": "2f433e377525c20d693a16bcb90450c400bd52fc",
+    "TranslateIcon.tsx": "5f8446244f149c2dc3ddc9510cc5031c98e5a14b",
+    "TranslateModal.tsx": "d0136dfae4216b65e3692be49cb031f82dd3c0c6",
+    "TranslationAccessory.tsx": "fa2e3471125954b6a56a1715c6c32053bf8295d0",
+    "styles.css": "341b735c66f7d175de673ee919fa57dbc697b67d"
+  }
+}

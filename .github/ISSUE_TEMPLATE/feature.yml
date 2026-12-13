@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a behavior, provider or quality improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or missing today? Describe the situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Smallest change that solves it. Mention affected modules.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance test
+      description: A test name or command that fails today and passes after the change.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - core (sanitizer, prompt, context, cache)
+        - providers
+        - ui
+        - docs / workflow
+        - other
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This does not add a dependency to Vencord's package.json
+          required: true
+        - label: This does not require local inference
+          required: true

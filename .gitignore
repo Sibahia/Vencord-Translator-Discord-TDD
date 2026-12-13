@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build and test output
+coverage/
+dist/
+*.tsbuildinfo
+
+# Local Vencord checkout used for verification (pinned by vencord.lock.json)
+.vencord/
+
+# Local artifacts
+artifacts/
+*.zip
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

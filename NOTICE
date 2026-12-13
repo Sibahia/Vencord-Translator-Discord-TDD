@@ -1,0 +1,15 @@
+SmartTranslate
+Copyright (c) 2026 SmartTranslate contributors
+
+This project is a derivative work of the Vencord "Translate" plugin.
+
+Vencord
+Copyright (c) 2023 Vendicated and contributors
+Licensed under the GNU General Public License v3.0 or later.
+https://github.com/Vendicated/Vencord
+
+Files adapted from Vencord keep their original GNU General Public License
+headers. The full license text is available in LICENSE.
+
+Third-party skills installed by developers (not distributed with this
+repository) remain under their own licenses; see docs/workflow.md.

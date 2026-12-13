@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/security/advisories/new
+    about: Report privately. Do not open a public issue.
+  - name: Vencord support
+    url: https://github.com/Vendicated/Vencord
+    about: Problems with Vencord itself, not with this plugin.

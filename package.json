@@ -1,0 +1,29 @@
+{
+  "name": "smarttranslate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contextual LLM translator for Discord, shipped as a Vencord userplugin",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint:repo": "oxlint tests scripts plugin/src/smartTranslate/core plugin/src/smartTranslate/providers",
+    "sync": "node scripts/sync-to-vencord.mjs",
+    "upstream": "node scripts/check-upstream.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "^4.0.0",
+    "oxlint": "^1.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.0.0"
+  }
+}

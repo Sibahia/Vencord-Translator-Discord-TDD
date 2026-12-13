@@ -1,0 +1,74 @@
+# SmartTranslate
+
+Context-aware Discord translator for [Vencord](https://github.com/Vendicated/Vencord).
+
+Instead of translating word by word, SmartTranslate sends the recent channel messages as
+*tone context* to a chat model and translates only the target message. Slang, sarcasm,
+memes, profanity and intent survive the translation. Code blocks, mentions, custom emojis
+and URLs are replaced by opaque tokens before the request and restored afterwards.
+
+> Status: early development. The plugin currently targets Vencord `main` at the commit
+> pinned in [`vencord.lock.json`](vencord.lock.json).
+
+## Features
+
+- Contextual translation through any OpenAI-compatible endpoint (Groq and Gemini presets,
+  plus a custom endpoint).
+- Five entry points: message popover, message context menu, inline translation accessory,
+  chat bar button and auto-translate before sending.
+- Discord syntax preservation: code blocks, inline code, mentions, custom emojis, URLs.
+- Bounded context (configurable message count and per-message truncation) with an
+  in-memory LRU cache; edits invalidate the cached entry.
+- No new Vencord dependencies, no local inference, no telemetry.
+
+## Install
+
+1. Clone Vencord and install its dependencies.
+2. Copy `plugin/src/smartTranslate` into `<Vencord>/src/userplugins/smartTranslate`.
+3. Enable **SmartTranslate** in Vencord settings and add your API key.
+
+Or use the helper from this repository:
+
+```bash
+pnpm sync          # clones the pinned Vencord commit into .vencord/ and copies the plugin
+```
+
+`src/userplugins` is gitignored upstream, so this repository remains the canonical source.
+
+## Configuration
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Provider | Groq | Groq, Gemini or custom OpenAI-compatible endpoint |
+| Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Must be HTTPS |
+| Model | `llama-3.3-70b-versatile` | Any chat model served by the endpoint |
+| API key | empty | Stored by Vencord in plain text on your machine |
+| Include context | on | Recent channel messages used as tone context |
+| Context messages | 4 | 1–8 |
+| Auto-translate sent messages | off | Adds latency to every send |
+
+The API key is sent only to the configured endpoint. Changing the endpoint sends the key
+there, so only use endpoints you trust. See [docs/security.md](docs/security.md).
+
+## Development
+
+```bash
+corepack enable
+pnpm install
+pnpm test          # unit + integration, no network
+pnpm typecheck
+pnpm verify        # test + typecheck + lint + upstream sync
+```
+
+Verification against Vencord is documented in [docs/testing.md](docs/testing.md).
+
+## Privacy
+
+- Message content is sent to the configured translation endpoint only.
+- No analytics, no telemetry, no remote logging.
+- The cache lives in memory and is discarded when Discord restarts.
+- The plugin never logs prompts, message content or API keys.
+
+## License
+
+GPL-3.0-or-later. Derived from Vencord's `translate` plugin; see [NOTICE](NOTICE).

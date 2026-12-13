@@ -1,0 +1,69 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "references": {
+    "vencord": {
+      "repository": "Vendicated/Vencord",
+      "description": "Read-only upstream source. Verify plugin APIs and hooks here before adapting them."
+    }
+  },
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 12000 },
+    "buffer": "20%"
+  },
+  "permissions": [
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "**/.env*", "effect": "deny" },
+    { "action": "read", "resource": "**/.env.example", "effect": "allow" },
+    { "action": "edit", "resource": "**/.env*", "effect": "deny" },
+    { "action": "edit", "resource": "**/.env.example", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm test *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm typecheck *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm verify *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm lint:repo *", "effect": "allow" },
+    { "action": "shell", "resource": "npx skills list *", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "deny" },
+    { "action": "subagent", "resource": "explore", "effect": "allow" },
+    { "action": "subagent", "resource": "reviewer", "effect": "allow" },
+    { "action": "subagent", "resource": "test-author", "effect": "allow" },
+    { "action": "subagent", "resource": "security", "effect": "allow" },
+    { "action": "subagent", "resource": "docs", "effect": "allow" },
+    { "action": "subagent", "resource": "skills-auditor", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "deny" },
+    { "action": "skill", "resource": "vencord-api", "effect": "allow" },
+    { "action": "skill", "resource": "smarttranslate-core", "effect": "allow" },
+    { "action": "skill", "resource": "test-harness", "effect": "allow" },
+    { "action": "skill", "resource": "repo-ops", "effect": "allow" },
+    { "action": "skill", "resource": "translation-quality", "effect": "allow" },
+    { "action": "skill", "resource": "context7-cli", "effect": "allow" },
+    { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+    { "action": "skill", "resource": "test-driven-development", "effect": "allow" },
+    { "action": "skill", "resource": "vitest", "effect": "allow" },
+    { "action": "skill", "resource": "agents-md", "effect": "allow" },
+    { "action": "skill", "resource": "prompt-optimizer", "effect": "allow" },
+    { "action": "skill", "resource": "security-threat-model", "effect": "allow" },
+    { "action": "skill", "resource": "gha-security-review", "effect": "allow" },
+    { "action": "skill", "resource": "code-review", "effect": "allow" },
+    { "action": "skill", "resource": "skill-scanner", "effect": "allow" }
+  ],
+  "agents": {
+    "build": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "plugin/**", "effect": "allow" },
+        { "action": "edit", "resource": "tests/**", "effect": "allow" },
+        { "action": "edit", "resource": "docs/**", "effect": "allow" },
+        { "action": "edit", "resource": "scripts/**", "effect": "allow" },
+        { "action": "edit", "resource": "*.md", "effect": "allow" },
+        { "action": "edit", "resource": "*.json*", "effect": "allow" },
+        { "action": "edit", "resource": ".github/**", "effect": "allow" },
+        { "action": "edit", "resource": ".opencode/**", "effect": "allow" }
+      ]
+    }
+  }
+}
