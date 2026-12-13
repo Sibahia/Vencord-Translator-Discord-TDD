@@ -52,7 +52,9 @@ CI runs the same steps on the commit pinned in `vencord.lock.json`.
 
 ## Quality gates
 
-- Coverage thresholds on `core/` and `providers/`: 85% lines/statements/functions, 80% branches.
+- Coverage thresholds on `core/`, `providers/` and the desktop `native.ts` helper: 85%
+  lines/statements/functions, 80% branches. `native.ts` stays Electron-free on purpose so it
+  can be tested in Node; the handler accepts `unknown` as its IPC event.
 - Efficiency guards are tests: payload size, context count, truncation and "cache hit makes no
   request".
 - Suite target: under 5 seconds locally.

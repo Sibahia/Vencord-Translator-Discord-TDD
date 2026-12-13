@@ -7,8 +7,6 @@
  * so it validates the URL first and returns status, body and Retry-After only.
  */
 
-import type { IpcMainInvokeEvent } from "electron";
-
 export interface NativeRequest {
     url: string;
     method?: string;
@@ -28,8 +26,11 @@ export interface NativeResponse {
 const PRIVATE_HOST = /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[::1?\])/i;
 const MAX_TIMEOUT_MS = 60_000;
 
-/** Only the headers the provider adapter reads are forwarded back. */
-export async function request(_: IpcMainInvokeEvent, options: NativeRequest): Promise<NativeResponse> {
+/**
+ * `_event` is the IPC event Vencord passes; it is typed `unknown` so this file
+ * stays free of Electron imports and can be unit tested in Node.
+ */
+export async function request(_event: unknown, options: NativeRequest): Promise<NativeResponse> {
     let url: URL;
     try {
         url = new URL(options.url);

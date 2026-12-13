@@ -20,6 +20,7 @@
     }
   },
   "include": [
+    "plugin/src/smartTranslate/native.ts",
     "plugin/src/smartTranslate/core/**/*.ts",
     "plugin/src/smartTranslate/providers/**/*.ts",
     "tests/**/*.ts",
