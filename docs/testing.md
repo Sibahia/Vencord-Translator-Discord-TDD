@@ -6,13 +6,15 @@
 | --- | --- | --- | --- |
 | Unit | sanitizer, prompt, context, cache, languages, errors, engine | `tests/unit` | none |
 | Integration | provider adapter with mocked `fetch` | `tests/integration` | none |
+| Evals (offline) | fixture invariants per prompt and sanitizer | `tests/evals/quality.test.ts` | none |
 | Vencord | typecheck, lint and build of the plugin | `.vencord/` checkout | install only |
-| Evals (opt-in) | real model calls against fixtures | manual / scheduled | yes |
+| Evals (live) | real model calls against the same fixtures | `tests/evals/live.test.ts` | yes, opt-in |
 
 ## Commands
 
 ```bash
 pnpm test            # all tests, no network
+pnpm eval            # offline quality evals only
 pnpm test:coverage   # v8 coverage with thresholds
 pnpm typecheck       # tsc for core, providers and tests
 pnpm lint:repo       # oxlint on our TypeScript
@@ -49,6 +51,36 @@ CI runs the same steps on the commit pinned in `vencord.lock.json`.
 - RTL and emoji sequences
 - very long messages (4 000 characters)
 - prompt-injection attempts inside context messages
+
+## Quality evals
+
+`evals/cases.json` holds twelve cases, one per required situation (gamer slang, inside joke,
+sarcasm, profanity, mixed languages, fenced code with a URL, inline code, mentions, custom
+emoji, long message, RTL target, prompt injection in context). Schema:
+
+```json
+{
+  "id": "unique-slug",
+  "tags": ["one required tag"],
+  "targetLanguage": "es",
+  "context": [{ "author": "name", "content": "..." }],
+  "message": "target message",
+  "preserved": ["substrings that must survive byte for byte"],
+  "forbiddenOutput": ["substrings a good translation must not contain"],
+  "script": null,
+  "notes": "what this case proves"
+}
+```
+
+Offline (`pnpm eval`, also part of `pnpm test`) asserts, per case: lossless round trip, every
+preserved fragment tokenized and restored, one delimiter pair around the context, target
+language declared, prompt under 4 000 characters, and a compliant JSON answer parsed back to
+the exact original.
+
+Live (`EVAL_ENDPOINT`, `EVAL_MODEL`, `EVAL_API_KEY` set, then `pnpm eval`) makes real calls and
+checks the same mechanical properties plus forbidden outputs and script. It is skipped in CI,
+never runs on pull requests, and logs counts only. Record scores by hand in the PR; never commit
+a key or a raw translation dump.
 
 ## Quality gates
 

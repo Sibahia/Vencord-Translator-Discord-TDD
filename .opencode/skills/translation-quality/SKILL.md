@@ -24,6 +24,20 @@ message, RTL, prompt-injection attempt in context.
 
 Each case stores: context messages, target message, target language, expected properties
 (not a single golden string), and forbidden outputs (e.g. translated code, censored profanity).
+The executable set lives in `evals/cases.json`; one case per required situation, tagged.
+
+## Harness
+
+```bash
+pnpm eval                                        # offline: sanitizer, prompt, budget, restore
+EVAL_ENDPOINT=... EVAL_MODEL=... EVAL_API_KEY=... pnpm eval   # live, manual only
+```
+
+- Offline evals: `tests/evals/quality.test.ts`, part of `pnpm test`, no network.
+- Live evals: `tests/evals/live.test.ts`, skipped unless all three variables are set; logs counts
+  only and asserts preserved substrings, forbidden outputs and Arabic script for the RTL case.
+- The live run never executes on pull requests; a failing case is a prompt/regression signal,
+  not proof of a single bad output.
 
 ## Evaluation runs
 
