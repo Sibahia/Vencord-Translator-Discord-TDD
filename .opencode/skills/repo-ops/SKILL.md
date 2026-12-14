@@ -10,7 +10,10 @@ description: Worktrees, branches, PRs, CI checks, releases, rulesets and skill a
 - `feat/<slug>`, `fix/<slug>`, `test/<slug>`, `docs/<slug>`.
 - One goal per worktree; at most two active.
 - Use the native `worktree_create` tool, then move the session to the new directory.
-- Remove the worktree after merge: `worktree_remove` (force only after confirming no changes).
+- After a squash merge, `git worktree remove --force` still leaves ignored files (`node_modules`,
+  `.vencord`); delete the directory explicitly, then `git branch -D` the merged branch.
+- `gh pr merge --delete-branch` cannot delete a local branch that another worktree holds, and it
+  errors when `main` is checked out elsewhere. Merge, then delete branches manually.
 
 ## Commits
 
@@ -30,7 +33,7 @@ Conventional commits, imperative, scoped: `feat(core): ...`, `fix(providers): ..
 2. Update `CHANGELOG.md` and `package.json` version.
 3. Annotated tag `vX.Y.Z`; push commit and tag.
 4. CI builds the artifact, checksum and provenance attestation.
-5. Tags are immutable.
+5. Tags are immutable: `.github/rulesets/tags.json` blocks deletion and updates of `v*`.
 
 ## Branch protection
 

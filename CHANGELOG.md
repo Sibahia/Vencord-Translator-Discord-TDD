@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+
+- Tag ruleset (`.github/rulesets/tags.json`): `v*` tags cannot be deleted or updated, with no
+  bypass actors.
+
 ### Changed
 
 - Pinned Vencord to `a2725546` (no plugin-file changes upstream).

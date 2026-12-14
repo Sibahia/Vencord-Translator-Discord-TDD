@@ -65,4 +65,20 @@ describe("repository invariants", () => {
             expect(workflow).toContain(skill);
         }
     });
+
+    it("protects release tags without a bypass actor", () => {
+        const ruleset = JSON.parse(read(".github/rulesets/tags.json")) as {
+            target: string;
+            enforcement: string;
+            conditions: { ref_name: { include: string[]; }; };
+            rules: { type: string; }[];
+            bypass_actors: unknown[];
+        };
+
+        expect(ruleset.target).toBe("tag");
+        expect(ruleset.enforcement).toBe("active");
+        expect(ruleset.conditions.ref_name.include).toContain("refs/tags/v*");
+        expect(ruleset.rules.map(rule => rule.type)).toEqual(expect.arrayContaining(["deletion", "update"]));
+        expect(ruleset.bypass_actors).toEqual([]);
+    });
 });
