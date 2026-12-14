@@ -123,6 +123,16 @@ Apply one of them:
 gh api --method POST repos/<owner>/<repo>/rulesets --input .github/rulesets/main.json
 ```
 
+Tags are protected separately by `.github/rulesets/tags.json` (`refs/tags/v*`: no deletion, no
+update). Apply it once per repository:
+
+```bash
+gh api --method POST repos/<owner>/<repo>/rulesets --input .github/rulesets/tags.json
+```
+
+With no bypass actors, a published release tag cannot be moved or deleted by anyone, including
+the owner. Fix a bad release with a new tag, never by rewriting the old one.
+
 With one required approval and `require_last_push_approval`, the author cannot approve their
 own PR. Start with `main.json`; switch to `main.strict.json` only after the second reviewer is
 available. Never add a bypass actor.
