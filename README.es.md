@@ -8,8 +8,9 @@ sarcasmo, los memes, las groserías y la intención sobreviven a la traducción.
 código, menciones, emojis personalizados y URLs se reemplazan por tokens opacos antes de la
 petición y se restauran después.
 
-> Estado: desarrollo temprano. El plugin apunta a Vencord `main` en el commit fijado en
-> [`vencord.lock.json`](vencord.lock.json).
+> Estado: `0.1.0`. El plugin apunta a Vencord `main` en el commit fijado en
+> [`vencord.lock.json`](vencord.lock.json); las versiones empaquetadas están en
+> [Releases](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases).
 
 ## Características
 

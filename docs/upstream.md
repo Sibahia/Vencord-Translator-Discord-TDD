@@ -6,7 +6,7 @@
 
 - repository: `Vendicated/Vencord`
 - ref: `main`
-- commit: `7d6d15f29979cd557232362909290060dbc22cdc` (2026-12-13)
+- commit: `a27255465f7c22389c6347a666dce4d70153e520` (2026-12-14)
 - per-file blob SHAs for `src/plugins/translate/*`
 
 Verified facts that differ from older design notes:
