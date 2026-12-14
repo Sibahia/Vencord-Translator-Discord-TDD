@@ -18,14 +18,15 @@ pnpm verify
 ## Layout
 
 ```
-tests/unit/          pure logic
-tests/integration/   provider with mocked fetch
+tests/unit/          pure logic, provider adapter, native helper
 tests/fixtures/      messages and provider payloads
+tests/evals/         offline fixtures and the opt-in live run
 ```
 
 ## Rules
 
-- No network. Inject `fetch` or stub it with `vi.stubGlobal`.
+- No network. Inject `fetch` or stub it with `vi.stubGlobal`; inject `NativeDeps.lookup`
+  instead of resolving a real hostname.
 - No real timers. Inject `now` for the cache; use `vi.useFakeTimers` only if unavoidable.
 - No unseeded randomness. Inject `createNonce`.
 - Never import `@webpack/common` in a test; if a module needs it, the module belongs in `ui/`

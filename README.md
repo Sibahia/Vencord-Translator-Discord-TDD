@@ -13,8 +13,8 @@ and URLs are replaced by opaque tokens before the request and restored afterward
 
 ## Features
 
-- Contextual translation through any OpenAI-compatible endpoint (Groq and Gemini presets,
-  plus a custom endpoint).
+- Contextual translation through any OpenAI-compatible endpoint (Groq, Gemini, OpenRouter
+  presets, plus a custom endpoint).
 - Five entry points: message popover, message context menu, inline translation accessory,
   chat bar button and auto-translate before sending.
 - Discord syntax preservation: code blocks, inline code, mentions, custom emojis, URLs.
@@ -24,14 +24,38 @@ and URLs are replaced by opaque tokens before the request and restored afterward
 
 ## Install
 
-1. Clone Vencord and install its dependencies.
-2. Copy `plugin/src/smartTranslate` into `<Vencord>/src/userplugins/smartTranslate`.
-3. Enable **SmartTranslate** in Vencord settings and add your API key.
+### From a release (no build step)
 
-Or use the helper from this repository:
+1. Download `vencord-dist.zip` from the [latest release](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases)
+   and the [Vencord Installer CLI](https://github.com/Vencord/Installer/releases) for your platform.
+2. Extract `vencord-dist.zip`; it contains the built `dist/` folder.
+3. Install that build into Discord, pointing the installer at the extracted folder:
+
+```powershell
+# Windows (PowerShell)
+$env:VENCORD_USER_DATA_DIR = "<extracted folder>"
+$env:VENCORD_DEV_INSTALL = "1"
+.\VencordInstallerCli.exe --install
+```
 
 ```bash
-pnpm sync          # clones the pinned Vencord commit into .vencord/ and copies the plugin
+# macOS / Linux
+VENCORD_USER_DATA_DIR="<extracted folder>" VENCORD_DEV_INSTALL=1 ./VencordInstallerCli --install
+```
+
+4. Enable **SmartTranslate** in Vencord settings and add your API key.
+
+### From source
+
+Requires Node 22+ and pnpm.
+
+```bash
+corepack enable
+pnpm install
+node scripts/sync-to-vencord.mjs --install   # pinned Vencord checkout + plugin copy
+cd .vencord
+pnpm build
+pnpm inject                                  # installs this build into Discord
 ```
 
 `src/userplugins` is gitignored upstream, so this repository remains the canonical source.
@@ -40,7 +64,7 @@ pnpm sync          # clones the pinned Vencord commit into .vencord/ and copies 
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Provider | Groq | Groq, Gemini or custom OpenAI-compatible endpoint |
+| Provider | Groq | Groq, Gemini, OpenRouter or custom OpenAI-compatible endpoint |
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Must be HTTPS |
 | Model | `llama-3.3-70b-versatile` | Any chat model served by the endpoint |
 | API key | empty | Stored by Vencord in plain text on your machine |
@@ -48,8 +72,9 @@ pnpm sync          # clones the pinned Vencord commit into .vencord/ and copies 
 | Context messages | 4 | 1–8 |
 | Auto-translate sent messages | off | Adds latency to every send |
 
-The API key is sent only to the configured endpoint. Changing the endpoint sends the key
-there, so only use endpoints you trust. See [docs/security.md](docs/security.md).
+If the endpoint override is not one of the preset hosts, the settings show the exact host
+that will receive your API key. The API key is sent only to the configured endpoint; changing
+it sends the key there, so only use endpoints you trust. See [docs/security.md](docs/security.md).
 
 ## Development
 

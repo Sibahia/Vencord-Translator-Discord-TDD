@@ -36,22 +36,30 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm test:ts
         working-directory: .vencord
-      - run: pnpm buildStandalone --dev
+      - name: Build Vencord (production)
+        run: pnpm build
         working-directory: .vencord
-      - name: Package plugin
+      - name: Package plugin and Vencord build
         run: |
           mkdir -p artifacts
           cp -r plugin/src/smartTranslate artifacts/smartTranslate
+          rm -rf .vencord/dist/Installer
+          find .vencord/dist -name "*.map" -delete
+          cp -r .vencord/dist artifacts/dist
           cd artifacts
           zip -r smartTranslate.zip smartTranslate
-          sha256sum smartTranslate.zip > SHA256SUMS
+          zip -r vencord-dist.zip dist
+          sha256sum smartTranslate.zip vencord-dist.zip > SHA256SUMS
       - name: Attest provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-path: artifacts/smartTranslate.zip
+          subject-path: |
+            artifacts/smartTranslate.zip
+            artifacts/vencord-dist.zip
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             artifacts/smartTranslate.zip
+            artifacts/vencord-dist.zip
             artifacts/SHA256SUMS
           fail_on_unmatched_files: true

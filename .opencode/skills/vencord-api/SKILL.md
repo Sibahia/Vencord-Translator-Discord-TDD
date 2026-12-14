@@ -58,6 +58,8 @@ Visibility checks are the second argument: `{ key: { hidden() { ... } } }`.
   `VencordNative.pluginHelpers.SmartTranslate.<fn>` (plugin name, not folder).
 - Guard with `IS_WEB`; helpers do not exist on web.
 - The build globs `plugins` and `userplugins`, so the helper is included for userplugins too.
+- The helper resolves the hostname with `node:dns` and rejects private addresses before
+  fetching; tests inject `NativeDeps.lookup` instead of resolving a real hostname.
 
 ## Types
 

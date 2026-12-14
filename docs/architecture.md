@@ -6,7 +6,7 @@
 plugin/src/smartTranslate/
 ├── index.tsx         definePlugin wiring only, no logic
 ├── settings.tsx      option definitions and visibility checks
-├── native.ts         desktop-only HTTPS fetch proxy (Electron IPC)
+├── native.ts         desktop-only HTTPS fetch proxy (Electron IPC), validates DNS
 ├── styles.css        namespaced classes
 ├── utils.ts          Vencord-facing orchestration (settings + MessageStore)
 ├── core/             pure TypeScript: no React, DOM, webpack or Vencord imports
@@ -17,6 +17,7 @@ plugin/src/smartTranslate/
 │   ├── context.ts    context selection and formatting
 │   ├── cache.ts      LRU with TTL and stable keys
 │   ├── languages.ts  curated language map
+│   ├── endpoints.ts  known-provider allowlist for the settings warning
 │   ├── store.ts      per-message translation state (loading/ready/error)
 │   └── engine.ts     sanitize → request → restore → cache
 ├── providers/
@@ -40,6 +41,9 @@ state lives behind an injected function.
 4. **UI** renders the accessory or shows a toast on failure. `core/store.ts` holds the
    per-message state and hides it when the message content changed; Retry re-runs the same
    translation with the current settings.
+
+Settings show a warning when the endpoint override points outside the preset hosts
+(`core/endpoints.ts`), so the user sees where the API key is about to go.
 
 ## Placeholder contract
 

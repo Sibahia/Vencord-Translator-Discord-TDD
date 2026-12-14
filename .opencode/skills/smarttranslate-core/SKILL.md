@@ -53,6 +53,14 @@ the content changed, so an edited message never shows a stale translation. `publ
 forgets the entry. Listeners are notified after every publish, including a clear; a listener may
 unsubscribe during notification.
 
+## Endpoints
+
+`endpointHost(endpoint)` returns the https hostname or `null`. `isKnownEndpoint(endpoint)` is
+true only for the preset hosts (`api.groq.com`, `generativelanguage.googleapis.com`,
+`openrouter.ai`, `api.openai.com`). The settings UI uses it to warn before the key leaves for
+an unknown host. It is a warning, not the security boundary: `native.ts` enforces the real
+rules.
+
 ## Errors
 
 Kinds: `missing-key`, `unauthorized`, `rate-limit`, `server`, `network`, `timeout`,
