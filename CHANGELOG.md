@@ -48,4 +48,15 @@ All notable changes to this project are documented here. Format based on
   (loading → ready, content-change invalidation, clear, unsubscribe during notification).
 - `providers/probe.ts`: single-round-trip probe with an injected client.
 
+### Added — quality evals
+
+- `evals/cases.json`: twelve tagged cases covering gamer slang, inside joke, sarcasm, profanity,
+  mixed languages, fenced code with a URL, inline code, mentions, custom emoji, long message,
+  RTL target and prompt injection in context.
+- Offline eval suite (`pnpm eval`, also in `pnpm test`): lossless round trip, preserved fragments
+  restored verbatim, one nonce delimiter pair per block, declared target language, 4 000
+  character prompt budget, compliant JSON parsed back to the original.
+- Opt-in live suite (`EVAL_ENDPOINT`/`EVAL_MODEL`/`EVAL_API_KEY`), skipped in CI, asserting
+  preserved fragments, forbidden outputs and Arabic script; logs counts only.
+
 [Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/main...HEAD
