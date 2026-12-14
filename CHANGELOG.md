@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Changed
+
+- Pinned Vencord to `a2725546` (no plugin-file changes upstream).
+
+## [0.1.0] - 2026-12-14
+
 ### Added
 
 - Repository bootstrap: GPL-3.0 license, NOTICE, README (English and Spanish), security and
@@ -59,4 +65,5 @@ All notable changes to this project are documented here. Format based on
 - Opt-in live suite (`EVAL_ENDPOINT`/`EVAL_MODEL`/`EVAL_API_KEY`), skipped in CI, asserting
   preserved fragments, forbidden outputs and Arabic script; logs counts only.
 
-[Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/main...HEAD
+[Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.1.0

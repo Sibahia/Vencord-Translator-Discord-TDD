@@ -1,8 +1,8 @@
 {
   "repository": "Vendicated/Vencord",
   "ref": "main",
-  "commit": "7d6d15f29979cd557232362909290060dbc22cdc",
-  "checkedAt": "2026-12-13",
+  "commit": "a27255465f7c22389c6347a666dce4d70153e520",
+  "checkedAt": "2026-12-14",
   "pluginPath": "src/plugins/translate",
   "files": {
     "index.tsx": "a0fc8da891687d25f243fb51f61c5efbdb95ba06",

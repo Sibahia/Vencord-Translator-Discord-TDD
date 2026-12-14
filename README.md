@@ -7,8 +7,9 @@ Instead of translating word by word, SmartTranslate sends the recent channel mes
 memes, profanity and intent survive the translation. Code blocks, mentions, custom emojis
 and URLs are replaced by opaque tokens before the request and restored afterwards.
 
-> Status: early development. The plugin currently targets Vencord `main` at the commit
-> pinned in [`vencord.lock.json`](vencord.lock.json).
+> Status: `0.1.0`. The plugin targets Vencord `main` at the commit pinned in
+> [`vencord.lock.json`](vencord.lock.json); packaged releases are on the
+> [Releases](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases) page.
 
 ## Features
 
