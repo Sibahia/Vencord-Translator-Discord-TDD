@@ -12,6 +12,7 @@ import {
     cl,
     clearTranslation,
     getTranslationState,
+    retryTranslation,
     subscribeTranslations,
     userMessageFor
 } from "../utils";
@@ -45,7 +46,14 @@ export function TranslationAccessory({ message }: { message: Message; }) {
         return (
             <span className={cl("accessory", "accessory-error")}>
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
-                {userMessageFor(state.kind)} {dismiss}
+                {userMessageFor(state.kind)}{" "}
+                <button
+                    className={cl("link-button")}
+                    onClick={() => void retryTranslation(message)}
+                >
+                    Retry
+                </button>{" "}
+                {dismiss}
             </span>
         );
     }

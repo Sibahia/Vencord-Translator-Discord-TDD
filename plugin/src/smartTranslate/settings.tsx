@@ -4,10 +4,12 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { OptionType } from "@utils/types";
 
 import { LANGUAGES } from "./core/languages";
 import { PROVIDER_PRESETS } from "./providers";
+import { testConnection } from "./utils";
 
 export const settings = definePluginSettings({
     provider: {
@@ -35,6 +37,14 @@ export const settings = definePluginSettings({
         type: OptionType.STRING,
         description: "Model override. Empty uses the provider default.",
         default: ""
+    },
+    connectionTest: {
+        type: OptionType.COMPONENT,
+        component: () => (
+            <Button onClick={() => void testConnection()}>
+                Test connection
+            </Button>
+        )
     },
     targetLanguage: {
         type: OptionType.SELECT,

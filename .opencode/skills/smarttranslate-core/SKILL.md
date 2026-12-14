@@ -45,6 +45,14 @@ content, truncates each entry and preserves order. If the target is missing, kee
 `sanitize → cache check → provider → restore → cache store`. It receives the provider, cache
 and context as dependencies. It never imports Vencord.
 
+## Store
+
+`createTranslationStore()` returns `publish`, `get` and `subscribe`. Entries are keyed by
+message id and carry the message content they were produced for; `get` returns `undefined` when
+the content changed, so an edited message never shows a stale translation. `publish(id, null)`
+forgets the entry. Listeners are notified after every publish, including a clear; a listener may
+unsubscribe during notification.
+
 ## Errors
 
 Kinds: `missing-key`, `unauthorized`, `rate-limit`, `server`, `network`, `timeout`,

@@ -39,4 +39,13 @@ All notable changes to this project are documented here. Format based on
 - Accessory states: loading, error, translation with optional original, dismiss and a warning
   when placeholders could not be restored.
 
+### Added — feedback and recovery
+
+- Inline **Retry** on a failed translation; it re-runs the same message with the current settings.
+- **Test connection** button in the plugin settings: one minimal request that reports success or
+  the mapped error as a toast, without translating a real message.
+- `core/store.ts`: the per-message translation state left `utils.ts` and is now unit tested
+  (loading → ready, content-change invalidation, clear, unsubscribe during notification).
+- `providers/probe.ts`: single-round-trip probe with an injected client.
+
 [Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/main...HEAD
