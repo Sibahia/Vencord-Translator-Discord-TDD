@@ -13,9 +13,11 @@ import { MessageStore, showToast } from "@webpack/common";
 import { createCache } from "./core/cache";
 import { messageContent, selectContext } from "./core/context";
 import { translate as runTranslation } from "./core/engine";
-import { toTranslationError, userMessageFor, type TranslationErrorKind } from "./core/errors";
+import { toTranslationError, userMessageFor } from "./core/errors";
+import { createTranslationStore } from "./core/store";
 import type { ContextEntry, MessageLike, TranslationValue } from "./core/types";
 import { createProvider, type FetchLike, type ProviderId } from "./providers";
+import { probeProvider } from "./providers/probe";
 import { settings } from "./settings";
 
 export const cl = classNameFactory("vc-st-");
@@ -90,33 +92,13 @@ async function translateText(
     );
 }
 
-export type TranslationState =
-    | { status: "loading"; content: string; value?: undefined; kind?: undefined }
-    | { status: "ready"; content: string; value: TranslationValue; kind?: undefined }
-    | { status: "error"; content: string; value?: undefined; kind: TranslationErrorKind };
+const translations = createTranslationStore();
 
-const states = new Map<string, TranslationState>();
-const listeners = new Set<() => void>();
-
-function publish(messageId: string, state: TranslationState | null): void {
-    if (state) states.set(messageId, state);
-    else states.delete(messageId);
-    for (const listener of listeners) listener();
-}
-
-export function subscribeTranslations(listener: () => void): () => void {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-}
-
-/** Returns `undefined` when the stored entry belongs to an older message content. */
-export function getTranslationState(messageId: string, content: string): TranslationState | undefined {
-    const state = states.get(messageId);
-    return state?.content === content ? state : undefined;
-}
+export const subscribeTranslations = translations.subscribe;
+export const getTranslationState = translations.get;
 
 export function clearTranslation(messageId: string): void {
-    publish(messageId, null);
+    translations.publish(messageId, null);
 }
 
 export async function translateMessage(
@@ -125,16 +107,21 @@ export async function translateMessage(
     const text = messageContent(message);
     if (!text) return;
 
-    publish(message.id, { status: "loading", content: text });
+    translations.publish(message.id, { status: "loading", content: text });
 
     try {
         const value = await translateText(text, message.id, message.channel_id);
-        publish(message.id, { status: "ready", content: text, value });
+        translations.publish(message.id, { status: "ready", content: text, value });
     } catch (error) {
         const normalized = toTranslationError(error);
-        publish(message.id, { status: "error", content: text, kind: normalized.kind });
+        translations.publish(message.id, { status: "error", content: text, kind: normalized.kind });
         showToast({ text: normalized.message, variant: "critical" });
     }
+}
+
+/** Re-runs a translation after a failure and replaces the stored state. */
+export function retryTranslation(message: TranslateTarget): Promise<void> {
+    return translateMessage(message);
 }
 
 /** Returns `null` when the translation failed; the caller keeps the original text. */
@@ -157,6 +144,23 @@ export async function translateSelection(text: string): Promise<void> {
     try {
         const value = await translateText(trimmed);
         showToast({ text: value.translation, variant: "success" });
+    } catch (error) {
+        showToast({ text: toTranslationError(error).message, variant: "critical" });
+    }
+}
+
+/** One minimal request with the current settings; result is reported by toast. */
+export async function testConnection(): Promise<void> {
+    try {
+        const { client } = createProvider({
+            provider: settings.store.provider as ProviderId,
+            apiKey: settings.store.apiKey,
+            endpoint: settings.store.endpoint || undefined,
+            model: settings.store.model || undefined
+        }, { fetch: nativeFetch as FetchLike });
+
+        await probeProvider(client);
+        showToast({ text: "SmartTranslate: connection OK.", variant: "success" });
     } catch (error) {
         showToast({ text: toTranslationError(error).message, variant: "critical" });
     }

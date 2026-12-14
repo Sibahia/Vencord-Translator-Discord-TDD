@@ -17,9 +17,11 @@ plugin/src/smartTranslate/
 │   ├── context.ts    context selection and formatting
 │   ├── cache.ts      LRU with TTL and stable keys
 │   ├── languages.ts  curated language map
+│   ├── store.ts      per-message translation state (loading/ready/error)
 │   └── engine.ts     sanitize → request → restore → cache
 ├── providers/
 │   ├── openaiCompatible.ts  fetch-based adapter, injected fetch
+│   ├── probe.ts             one round trip used by "Test connection"
 │   └── index.ts             provider registry and presets
 └── ui/               React components using @webpack/common
 ```
@@ -35,7 +37,9 @@ state lives behind an injected function.
    (`MessageStore.getMessages(channelId)` → `._array`) when context is enabled.
 3. **engine.ts** checks the cache, sanitizes the target message, builds the prompt, calls
    the provider, restores placeholders and stores the result.
-4. **UI** renders the accessory or shows a toast on failure.
+4. **UI** renders the accessory or shows a toast on failure. `core/store.ts` holds the
+   per-message state and hides it when the message content changed; Retry re-runs the same
+   translation with the current settings.
 
 ## Placeholder contract
 
