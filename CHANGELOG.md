@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - Settings warning when the endpoint override points outside the preset hosts
@@ -85,5 +87,6 @@ All notable changes to this project are documented here. Format based on
 - Opt-in live suite (`EVAL_ENDPOINT`/`EVAL_MODEL`/`EVAL_API_KEY`), skipped in CI, asserting
   preserved fragments, forbidden outputs and Arabic script; logs counts only.
 
-[Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.1.0
