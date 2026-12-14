@@ -8,11 +8,26 @@ All notable changes to this project are documented here. Format based on
 
 ### Added
 
+- Settings warning when the endpoint override points outside the preset hosts
+  (`core/endpoints.ts`, with tests); it names the exact host that will receive the API key.
+- The desktop helper resolves the hostname with `node:dns` and rejects loopback, private,
+  link-local, CGNAT, multicast and reserved addresses before fetching. `NativeDeps.lookup`
+  keeps the tests offline.
+- Release artifact `vencord-dist.zip`: a production Vencord build with the plugin inside, so a
+  release can be installed without compiling Vencord. Both assets are checksummed and attested.
+- `docs/checklist.md`: weighted progress checklist against the `0.1.0` scope, with the open
+  debt listed separately.
 - Tag ruleset (`.github/rulesets/tags.json`): `v*` tags cannot be deleted or updated, with no
   bypass actors.
 
 ### Changed
 
+- CI runs `pnpm test:coverage`, so the coverage thresholds block a pull request.
+- Test suite startup cut from ~6.4 s to ~1.5 s: one worker, no per-file sandbox. Coverage
+  still passes its thresholds (96.3 % lines, 91.5 % branches).
+- Install docs cover the prebuilt release and the source build, and list the OpenRouter preset.
+- `docs/security.md` now matches the code: DNS validation is documented with its residual
+  rebinding risk, and live evals are described as a local, manual run.
 - Pinned Vencord to `a2725546` (no plugin-file changes upstream).
 
 ## [0.1.0] - 2026-12-14

@@ -4,8 +4,8 @@
 
 | Layer | What | Where | Network |
 | --- | --- | --- | --- |
-| Unit | sanitizer, prompt, context, cache, languages, errors, engine | `tests/unit` | none |
-| Integration | provider adapter with mocked `fetch` | `tests/integration` | none |
+| Unit | sanitizer, prompt, context, cache, languages, endpoints, errors, engine, store | `tests/unit` | none |
+| Provider/native | adapter with mocked `fetch`; helper with injected DNS lookup | `tests/unit` | none |
 | Evals (offline) | fixture invariants per prompt and sanitizer | `tests/evals/quality.test.ts` | none |
 | Vencord | typecheck, lint and build of the plugin | `.vencord/` checkout | install only |
 | Evals (live) | real model calls against the same fixtures | `tests/evals/live.test.ts` | yes, opt-in |
@@ -20,6 +20,9 @@ pnpm typecheck       # tsc for core, providers and tests
 pnpm lint:repo       # oxlint on our TypeScript
 pnpm verify          # test + typecheck + lint + upstream check
 ```
+
+`pnpm test` adds about 2 s of pnpm/corepack startup on Windows. For the fastest local loop,
+run `node node_modules/vitest/vitest.mjs run` (≈1.5 s internal, ≈3 s wall).
 
 Vencord verification (requires a checkout, ~2 GB):
 
@@ -39,6 +42,7 @@ CI runs the same steps on the commit pinned in `vencord.lock.json`.
 
 - `fetch` is always injected (or stubbed with `vi.stubGlobal`) and never hits the network.
 - Time and randomness are injected: `now` for the cache, `createNonce` for the sanitizer.
+- `node:dns` is injected through `NativeDeps.lookup`, so no test resolves a real hostname.
 - `@webpack/common` is never imported by tests; if a module needs it, the module is wrong.
 
 ## Fixtures
@@ -89,7 +93,10 @@ a key or a raw translation dump.
   can be tested in Node; the handler accepts `unknown` as its IPC event.
 - Efficiency guards are tests: payload size, context count, truncation and "cache hit makes no
   request".
-- Suite target: under 5 seconds locally.
+- Suite target: under 5 seconds locally. It runs in one worker with `isolate: false`
+  (`vitest.config.ts`): ~1.5 s instead of ~6.4 s. No test uses `vi.mock`, and every file that
+  mutates globals or timers resets them in `afterEach`; a test that needs a fresh module
+  registry must call `vi.resetModules()`.
 - Evals never run on pull requests; they require a secret and a token budget.
 
 ## Writing a test

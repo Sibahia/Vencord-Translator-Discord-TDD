@@ -14,8 +14,8 @@ petición y se restauran después.
 
 ## Características
 
-- Traducción contextual con cualquier endpoint compatible con OpenAI (presets Groq y
-  Gemini, más endpoint personalizado).
+- Traducción contextual con cualquier endpoint compatible con OpenAI (presets Groq, Gemini
+  y OpenRouter, más endpoint personalizado).
 - Cinco puntos de entrada: popover del mensaje, menú contextual, accesorio inline, botón de
   la barra de chat y auto-traducción antes de enviar.
 - Preservación de sintaxis de Discord: bloques de código, código inline, menciones, emojis
@@ -26,14 +26,38 @@ petición y se restauran después.
 
 ## Instalación
 
-1. Clona Vencord e instala sus dependencias.
-2. Copia `plugin/src/smartTranslate` en `<Vencord>/src/userplugins/smartTranslate`.
-3. Activa **SmartTranslate** en los ajustes de Vencord y añade tu API key.
+### Desde un release (sin compilar)
 
-O usa el helper de este repositorio:
+1. Descarga `vencord-dist.zip` del [último release](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases)
+   y el [Vencord Installer CLI](https://github.com/Vencord/Installer/releases) para tu sistema.
+2. Extrae `vencord-dist.zip`; contiene la carpeta `dist/` ya compilada.
+3. Instala ese build en Discord apuntando el instalador a la carpeta extraída:
+
+```powershell
+# Windows (PowerShell)
+$env:VENCORD_USER_DATA_DIR = "<carpeta extraída>"
+$env:VENCORD_DEV_INSTALL = "1"
+.\VencordInstallerCli.exe --install
+```
 
 ```bash
-pnpm sync          # clona el commit fijado de Vencord en .vencord/ y copia el plugin
+# macOS / Linux
+VENCORD_USER_DATA_DIR="<carpeta extraída>" VENCORD_DEV_INSTALL=1 ./VencordInstallerCli --install
+```
+
+4. Activa **SmartTranslate** en los ajustes de Vencord y añade tu API key.
+
+### Desde el código
+
+Requiere Node 22+ y pnpm.
+
+```bash
+corepack enable
+pnpm install
+node scripts/sync-to-vencord.mjs --install   # checkout fijado de Vencord + copia del plugin
+cd .vencord
+pnpm build
+pnpm inject                                  # instala este build en Discord
 ```
 
 `src/userplugins` está en el `.gitignore` de Vencord, así que este repositorio sigue siendo
@@ -43,7 +67,7 @@ la fuente canónica.
 
 | Ajuste | Por defecto | Notas |
 | --- | --- | --- |
-| Proveedor | Groq | Groq, Gemini o endpoint compatible personalizado |
+| Proveedor | Groq | Groq, Gemini, OpenRouter o endpoint compatible personalizado |
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Debe ser HTTPS |
 | Modelo | `llama-3.3-70b-versatile` | Cualquier modelo de chat del endpoint |
 | API key | vacía | Vencord la guarda en texto plano en tu equipo |
@@ -51,7 +75,8 @@ la fuente canónica.
 | Mensajes de contexto | 4 | 1–8 |
 | Auto-traducir al enviar | no | Añade latencia a cada envío |
 
-La API key solo se envía al endpoint configurado. Cambiar el endpoint envía la key allí, así
+Si el endpoint no es uno de los hosts de los presets, los ajustes muestran el host exacto que
+recibirá tu API key. La key solo se envía al endpoint configurado; cambiarlo la envía allí, así
 que usa solo endpoints de confianza. Ver [docs/security.md](docs/security.md).
 
 ## Desarrollo

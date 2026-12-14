@@ -35,6 +35,7 @@ verifiable from the repository root.
 
 ## Map
 
+- `docs/checklist.md` — progress against the defined scope, with weights and debt.
 - `docs/architecture.md` — module boundaries and contracts.
 - `docs/testing.md` — test pyramid, fixtures, mocks, thresholds.
 - `docs/security.md` — threat model, secrets, endpoint rules.
