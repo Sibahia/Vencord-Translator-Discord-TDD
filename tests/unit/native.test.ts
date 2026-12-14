@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { request } from "../../plugin/src/smartTranslate/native";
+import { request, type NativeDeps, type NativeRequest } from "../../plugin/src/smartTranslate/native";
 
 function response(options: { status?: number; body?: string; retryAfter?: string | null; } = {}) {
     return {
@@ -19,6 +19,12 @@ function stubFetch(implementation: (input: URL, init: RequestInit) => Promise<Re
 }
 
 const supported = { url: "https://api.example.com/v1/chat/completions", body: "{}" };
+const publicLookup = async () => ["93.184.216.34"];
+
+/** Every test resolves to a public address unless it injects its own lookup. */
+function call(options: NativeRequest, deps: NativeDeps = { lookup: publicLookup }) {
+    return request(null, options, deps);
+}
 
 afterEach(() => {
     vi.useRealTimers();
@@ -29,7 +35,7 @@ describe("native request helper", () => {
     it("returns status, body and Retry-After for a successful call", async () => {
         const mock = stubFetch(async () => response({ status: 200, body: "{\"a\":1}", retryAfter: "7" }));
 
-        await expect(request(null, supported)).resolves.toEqual({
+        await expect(call(supported)).resolves.toEqual({
             status: 200,
             body: "{\"a\":1}",
             retryAfter: "7"
@@ -49,7 +55,7 @@ describe("native request helper", () => {
         const mock = stubFetch(async () => response());
         const headers = { Authorization: "Bearer redacted", "Content-Type": "application/json" };
 
-        await request(null, { ...supported, method: "PUT", headers });
+        await call({ ...supported, method: "PUT", headers });
 
         expect(mock.mock.calls[0]![1]).toMatchObject({ method: "PUT", headers });
     });
@@ -71,7 +77,7 @@ describe("native request helper", () => {
     ])("rejects %s before any network call", async (url, error) => {
         const mock = stubFetch(async () => response());
 
-        await expect(request(null, { url })).resolves.toEqual({
+        await expect(call({ url })).resolves.toEqual({
             status: 0,
             body: "",
             retryAfter: null,
@@ -83,7 +89,7 @@ describe("native request helper", () => {
     it("allows public hosts that only look private", async () => {
         const mock = stubFetch(async () => response({ status: 204 }));
 
-        await expect(request(null, { url: "https://172.32.0.1/v1" })).resolves.toMatchObject({ status: 204 });
+        await expect(call({ url: "https://172.32.0.1/v1" })).resolves.toMatchObject({ status: 204 });
         expect(mock).toHaveBeenCalledOnce();
     });
 
@@ -94,7 +100,7 @@ describe("native request helper", () => {
             throw error;
         });
 
-        await expect(request(null, supported)).resolves.toEqual({
+        await expect(call(supported)).resolves.toEqual({
             status: 0,
             body: "",
             retryAfter: null,
@@ -107,14 +113,14 @@ describe("native request helper", () => {
             throw "boom";
         });
 
-        await expect(request(null, supported)).resolves.toMatchObject({ error: "TypeError" });
+        await expect(call(supported)).resolves.toMatchObject({ error: "TypeError" });
     });
 
     it("uses a 30 second timeout by default", async () => {
         vi.useFakeTimers();
         const abortedAt = stubAbortableFetch();
 
-        const promise = request(null, supported);
+        const promise = call(supported);
 
         await vi.advanceTimersByTimeAsync(29_999);
         expect(abortedAt()).toBeUndefined();
@@ -128,7 +134,7 @@ describe("native request helper", () => {
         vi.useFakeTimers();
         const abortedAt = stubAbortableFetch();
 
-        const promise = request(null, { ...supported, timeoutMs: 60 * 60_000 });
+        const promise = call({ ...supported, timeoutMs: 60 * 60_000 });
 
         await vi.advanceTimersByTimeAsync(59_999);
         expect(abortedAt()).toBeUndefined();
@@ -142,11 +148,108 @@ describe("native request helper", () => {
         vi.useFakeTimers();
         const abortedAt = stubAbortableFetch();
 
-        const promise = request(null, { ...supported, timeoutMs: 1_000 });
+        const promise = call({ ...supported, timeoutMs: 1_000 });
         await vi.advanceTimersByTimeAsync(1_000);
 
         await expect(promise).resolves.toMatchObject({ status: 0, error: "AbortError" });
         expect(abortedAt()).toBe(1_000);
+    });
+});
+
+describe("resolved addresses", () => {
+    it.each([
+        ["93.184.216.34", false],
+        ["8.8.8.8", false],
+        ["172.32.0.1", false],
+        ["0.0.0.0", true],
+        ["10.1.2.3", true],
+        ["100.64.0.1", true],
+        ["127.0.0.1", true],
+        ["169.254.169.254", true],
+        ["172.16.0.1", true],
+        ["192.168.0.1", true],
+        ["198.18.0.1", true],
+        ["224.0.0.1", true],
+        ["::1", true],
+        ["::", true],
+        ["fc00::1", true],
+        ["fd12:3456::1", true],
+        ["fe80::1", true],
+        ["::ffff:127.0.0.1", true],
+        ["::ffff:7f00:1", true],
+        ["2001:4860:4860::8888", false],
+        ["not-an-address", true]
+    ])("treats %s as private=%s", async (address, expected) => {
+        const mock = stubFetch(async () => response({ status: 204 }));
+
+        const result = await call(
+            { url: "https://api.example.com/v1" },
+            { lookup: async () => [address] }
+        );
+
+        if (expected) {
+            expect(result).toMatchObject({ error: "TypeError" });
+            expect(mock).not.toHaveBeenCalled();
+        } else {
+            expect(result).toMatchObject({ status: 204 });
+            expect(mock).toHaveBeenCalledOnce();
+        }
+    });
+
+    it("rejects a public hostname that resolves to a private address", async () => {
+        const mock = stubFetch(async () => response());
+
+        await expect(
+            call({ url: "https://api.example.com/v1" }, { lookup: async () => ["10.0.0.5"] })
+        ).resolves.toEqual({ status: 0, body: "", retryAfter: null, error: "TypeError" });
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("rejects when any resolved address is private", async () => {
+        const mock = stubFetch(async () => response());
+
+        await expect(
+            call({ url: "https://api.example.com/v1" }, { lookup: async () => ["93.184.216.34", "192.168.1.5"] })
+        ).resolves.toMatchObject({ error: "TypeError" });
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("rejects when resolution fails", async () => {
+        const mock = stubFetch(async () => response());
+
+        await expect(
+            call({ url: "https://api.example.com/v1" }, {
+                lookup: async () => {
+                    throw new Error("ENOTFOUND");
+                }
+            })
+        ).resolves.toMatchObject({ error: "TypeError" });
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("rejects when resolution returns no address", async () => {
+        const mock = stubFetch(async () => response());
+
+        await expect(
+            call({ url: "https://api.example.com/v1" }, { lookup: async () => [] })
+        ).resolves.toMatchObject({ error: "TypeError" });
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("resolves an IPv6 literal without brackets", async () => {
+        const mock = stubFetch(async () => response({ status: 204 }));
+        const seen: string[] = [];
+
+        await expect(
+            call({ url: "https://[2001:4860:4860::8888]/v1" }, {
+                lookup: async hostname => {
+                    seen.push(hostname);
+                    return ["2001:4860:4860::8888"];
+                }
+            })
+        ).resolves.toMatchObject({ status: 204 });
+        expect(seen).toEqual(["2001:4860:4860::8888"]);
+        expect(mock).toHaveBeenCalledOnce();
     });
 });
 

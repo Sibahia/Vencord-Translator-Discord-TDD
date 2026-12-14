@@ -7,9 +7,25 @@ import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import { OptionType } from "@utils/types";
 
+import { endpointHost, isKnownEndpoint } from "./core/endpoints";
 import { LANGUAGES } from "./core/languages";
 import { PROVIDER_PRESETS } from "./providers";
-import { testConnection } from "./utils";
+import { cl, testConnection } from "./utils";
+
+function EndpointWarning() {
+    const { endpoint } = settings.use(["endpoint"]);
+    if (!endpoint || isKnownEndpoint(endpoint)) return null;
+
+    const host = endpointHost(endpoint);
+    return (
+        <div className={cl("warning")}>
+            {host
+                ? `Your API key will be sent to ${host}.`
+                : "That endpoint is not a valid https URL."}
+            {" "}Only use endpoints you trust.
+        </div>
+    );
+}
 
 export const settings = definePluginSettings({
     provider: {
@@ -32,6 +48,10 @@ export const settings = definePluginSettings({
         type: OptionType.STRING,
         description: "Endpoint override. Must be https. Required for a custom provider.",
         default: ""
+    },
+    endpointWarning: {
+        type: OptionType.COMPONENT,
+        component: EndpointWarning
     },
     model: {
         type: OptionType.STRING,

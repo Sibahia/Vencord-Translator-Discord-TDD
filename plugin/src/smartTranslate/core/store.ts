@@ -31,7 +31,7 @@ export function createTranslationStore(): TranslationStore {
             else states.delete(messageId);
 
             // Snapshot: a listener may unsubscribe during the notification.
-            for (const listener of [...listeners]) listener();
+            for (const listener of Array.from(listeners)) listener();
         },
 
         get(messageId, content) {
