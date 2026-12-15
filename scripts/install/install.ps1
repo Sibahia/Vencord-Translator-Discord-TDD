@@ -55,6 +55,20 @@ function Get-VencordInstallerCliUrl {
     return "https://github.com/Vencord/Installer/releases/download/$($script:CliVersion)/$($script:CliFileName)"
 }
 
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead([System.IO.Path]::GetFullPath($Path))
+    try {
+        $bytes = $sha.ComputeHash($stream)
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+    return ([System.BitConverter]::ToString($bytes) -replace "-", "").ToLowerInvariant()
+}
+
 function Get-VencordInstallerCli {
     param(
         [Parameter(Mandatory = $true)][string]$Destination,
@@ -91,7 +105,7 @@ function Get-VencordInstallerCli {
         $ProgressPreference = $previousProgress
     }
 
-    $actual = (Get-FileHash -LiteralPath $destinationFull -Algorithm SHA256).Hash.ToLowerInvariant()
+    $actual = Get-Sha256Hex -Path $destinationFull
     $expected = $ExpectedSha256.ToLowerInvariant()
     if ($actual -ne $expected) {
         Remove-Item -LiteralPath $destinationFull -Force -ErrorAction SilentlyContinue

@@ -297,4 +297,61 @@ describe("windows installer", () => {
             await new Promise<void>(resolvePromise => server.close(() => resolvePromise()));
         }
     }, 20_000);
+
+    it("computes a lowercase SHA-256 hex digest without cmdlets", async () => {
+        const setup = makeSetupDir();
+        const file = join(setup, "dist", "patcher.js");
+        const expected = createHash("sha256").update(readFileSync(file)).digest("hex");
+
+        const result = await runPwsh(["-Command", [
+            `function global:Get-FileHash { throw [System.Management.Automation.CommandNotFoundException]::new('Get-FileHash') }`,
+            `. ${quotePs(installerScript)}`,
+            `Write-Output ('HASH=' + (Get-Sha256Hex -Path ${quotePs(file)}))`
+        ].join("; ")]);
+
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        expect(result.stdout).toContain(`HASH=${expected}`);
+    }, 20_000);
+
+    it.skipIf(process.platform !== "win32")("verifies the download without the Get-FileHash cmdlet under Windows PowerShell 5.1", async () => {
+        const body = Buffer.from("fake vencord installer cli");
+        const server = createServer((_, response) => {
+            response.writeHead(200, { "Content-Type": "application/octet-stream" });
+            response.end(body);
+        });
+        await new Promise<void>(resolvePromise => server.listen(0, "127.0.0.1", resolvePromise));
+        const port = (server.address() as AddressInfo).port;
+        const url = `http://127.0.0.1:${port}/cli`;
+
+        try {
+            const dir = makeTempDir();
+            const destination = join(dir, "fake-cli.bin");
+            const goodHash = createHash("sha256").update(body).digest("hex");
+            const shadow = "function global:Get-FileHash { throw [System.Management.Automation.CommandNotFoundException]::new('Get-FileHash') }";
+
+            const ok = await runPowerShell("powershell.exe", ["-ExecutionPolicy", "Bypass", "-Command", [
+                shadow,
+                `. ${quotePs(installerScript)}`,
+                `Get-VencordInstallerCli -Destination ${quotePs(destination)} -Url ${quotePs(url)} -ExpectedSha256 '${goodHash}' | Out-Null`,
+                "Write-Output 'DOWNLOAD_OK'"
+            ].join("; ")]);
+
+            expect(ok.status, `${ok.stdout}\n${ok.stderr}`).toBe(0);
+            expect(ok.stdout).toContain("DOWNLOAD_OK");
+            expect(readFileSync(destination).equals(body)).toBe(true);
+
+            const mismatchDestination = join(dir, "mismatch.bin");
+            const bad = await runPowerShell("powershell.exe", ["-ExecutionPolicy", "Bypass", "-Command", [
+                shadow,
+                `. ${quotePs(installerScript)}`,
+                `try { Get-VencordInstallerCli -Destination ${quotePs(mismatchDestination)} -Url ${quotePs(url)} -ExpectedSha256 '${"0".repeat(64)}' | Out-Null; Write-Output 'UNEXPECTED_SUCCESS' } catch { Write-Output ('ERR=' + $_.Exception.Message) }`
+            ].join("; ")]);
+
+            expect(bad.status, `${bad.stdout}\n${bad.stderr}`).toBe(0);
+            expect(bad.stdout).toContain("SHA-256");
+            expect(existsSync(mismatchDestination)).toBe(false);
+        } finally {
+            await new Promise<void>(resolvePromise => server.close(() => resolvePromise()));
+        }
+    }, 30_000);
 });

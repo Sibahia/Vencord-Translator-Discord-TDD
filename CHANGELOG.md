@@ -27,6 +27,10 @@ All notable changes to this project are documented here. Format based on
   resolves its bundled `dist/` folder in the script body instead of relying on `$PSScriptRoot`
   in a `param()` default, which is empty on PowerShell 5.1. Added a Windows PowerShell 5.1
   regression test.
+- The Vencord Installer CLI download is verified with a built-in .NET SHA-256 helper instead of
+  the `Get-FileHash` cmdlet, so installs no longer fail when that cmdlet is unavailable in the
+  user's Windows PowerShell session. Added download/hash tests that run without `Get-FileHash`
+  under Windows PowerShell 5.1.
 
 ## [0.2.0] - 2026-12-14
 
