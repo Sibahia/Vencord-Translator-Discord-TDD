@@ -50,9 +50,9 @@ function makeFakeCli(): string {
         const path = join(dir, "fake-cli.cmd");
         writeFileSync(path, [
             "@echo off",
-            ">>\"%FAKE_LOG%\" echo %~1",
-            ">>\"%FAKE_LOG%\" echo %VENCORD_USER_DATA_DIR%",
-            ">>\"%FAKE_LOG%\" echo %VENCORD_DEV_INSTALL%",
+            ">>\"%FAKE_LOG%\" echo ARGS=%*",
+            ">>\"%FAKE_LOG%\" echo USER_DATA=%VENCORD_USER_DATA_DIR%",
+            ">>\"%FAKE_LOG%\" echo DEV_INSTALL=%VENCORD_DEV_INSTALL%",
             "exit /b %FAKE_EXIT%"
         ].join("\r\n"));
         return path;
@@ -62,14 +62,33 @@ function makeFakeCli(): string {
     writeFileSync(path, [
         "#!/bin/sh",
         "{",
-        "  printf '%s\\n' \"$1\"",
-        "  printf '%s\\n' \"${VENCORD_USER_DATA_DIR:-}\"",
-        "  printf '%s\\n' \"${VENCORD_DEV_INSTALL:-}\"",
+        "  printf 'ARGS=%s\\n' \"$*\"",
+        "  printf 'USER_DATA=%s\\n' \"${VENCORD_USER_DATA_DIR:-}\"",
+        "  printf 'DEV_INSTALL=%s\\n' \"${VENCORD_DEV_INSTALL:-}\"",
         "} >> \"$FAKE_LOG\"",
         "exit \"${FAKE_EXIT:-0}\""
     ].join("\n"));
     chmodSync(path, 0o755);
     return path;
+}
+
+interface CliCall {
+    args: string[];
+    userData: string;
+    devInstall: string;
+}
+
+function readCliCall(log: string): CliCall {
+    const values = new Map<string, string>();
+    for (const line of readFileSync(log, "utf8").trimEnd().split(/\r?\n/)) {
+        const separator = line.indexOf("=");
+        values.set(line.slice(0, separator), line.slice(separator + 1));
+    }
+    return {
+        args: (values.get("ARGS") ?? "").split(" ").filter(Boolean),
+        userData: values.get("USER_DATA") ?? "",
+        devInstall: values.get("DEV_INSTALL") ?? ""
+    };
 }
 
 function runPowerShell(exe: string, args: string[], env: Record<string, string> = {}): Promise<RunResult> {
@@ -140,11 +159,49 @@ describe("windows installer", () => {
         expect(installInfo.version).toBe("9.9.9");
         expect(resolve(installInfo.targetDir)).toBe(resolve(target));
 
-        const lines = readFileSync(log, "utf8").trimEnd().split(/\r?\n/);
-        expect(lines[0]).toBe("--install");
-        expect(resolve(lines[1]!)).toBe(resolve(target));
-        expect(lines[2]).toBe("1");
+        const call = readCliCall(log);
+        expect(call.args).toEqual(["--install", "--branch", "auto"]);
+        expect(resolve(call.userData)).toBe(resolve(target));
+        expect(call.devInstall).toBe("1");
         expect(result.stdout).toContain("Test connection");
+    }, 20_000);
+
+    it("passes an explicit branch to the CLI instead of prompting", async () => {
+        const payload = makePayload();
+        const target = join(makeTempDir(), "SmartTranslate");
+        const fakeCli = makeFakeCli();
+        const log = join(makeTempDir(), "cli.log");
+
+        const result = await runInstaller([
+            "-PayloadDir", payload,
+            "-TargetDir", target,
+            "-InstallerPath", fakeCli,
+            "-Branch", "ptb",
+            "-Force"
+        ], { FAKE_LOG: log, FAKE_EXIT: "0" });
+
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        expect(readCliCall(log).args).toEqual(["--install", "--branch", "ptb"]);
+    }, 20_000);
+
+    it("rejects an invalid branch without touching the target or calling the CLI", async () => {
+        const payload = makePayload();
+        const target = join(makeTempDir(), "SmartTranslate");
+        const fakeCli = makeFakeCli();
+        const log = join(makeTempDir(), "cli.log");
+
+        const result = await runInstaller([
+            "-PayloadDir", payload,
+            "-TargetDir", target,
+            "-InstallerPath", fakeCli,
+            "-Branch", "nightly",
+            "-Force"
+        ], { FAKE_LOG: log, FAKE_EXIT: "0" });
+
+        expect(result.status).not.toBe(0);
+        expect(`${result.stdout}\n${result.stderr}`).toContain("nightly");
+        expect(existsSync(log)).toBe(false);
+        expect(existsSync(target)).toBe(false);
     }, 20_000);
 
     it("refuses an incomplete payload without creating the target or calling the CLI", async () => {
@@ -203,10 +260,10 @@ describe("windows installer", () => {
 
         expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
         expect(existsSync(target)).toBe(false);
-        const lines = readFileSync(log, "utf8").trimEnd().split(/\r?\n/);
-        expect(lines[0]).toBe("--uninstall");
-        expect(resolve(lines[1]!)).toBe(resolve(target));
-        expect(lines[2]).toBe("1");
+        const call = readCliCall(log);
+        expect(call.args).toEqual(["--uninstall", "--branch", "auto"]);
+        expect(resolve(call.userData)).toBe(resolve(target));
+        expect(call.devInstall).toBe("1");
     }, 20_000);
 
     it("does not touch the filesystem or download the CLI on -DryRun", async () => {
@@ -224,6 +281,7 @@ describe("windows installer", () => {
         expect(existsSync(target)).toBe(false);
         expect(result.stdout).toContain(target);
         expect(result.stdout.toLowerCase()).toContain("dry run");
+        expect(result.stdout).toContain("--branch auto");
     }, 20_000);
 
     it("resolves the default payload next to install.ps1", async () => {

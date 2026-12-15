@@ -31,6 +31,10 @@ All notable changes to this project are documented here. Format based on
   the `Get-FileHash` cmdlet, so installs no longer fail when that cmdlet is unavailable in the
   user's Windows PowerShell session. Added download/hash tests that run without `Get-FileHash`
   under Windows PowerShell 5.1.
+- The installer now always passes `--branch` to VencordInstallerCli (`auto` by default) for both
+  install and uninstall, so the CLI no longer hangs at its interactive Discord selection prompt.
+  `-Branch stable|ptb|canary` selects a specific branch non-interactively; `-DryRun` reports the
+  branch that would be used.
 
 ## [0.2.0] - 2026-12-14
 
