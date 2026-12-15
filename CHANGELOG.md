@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+
+- Windows installer in `SmartTranslate-Setup.zip` (`Install.cmd` + `install.ps1`): copies the
+  bundled `dist/` to `%LOCALAPPDATA%\SmartTranslate`, downloads the official Vencord Installer
+  CLI v1.5.2 and verifies its pinned SHA-256 before execution, patches Discord with a dev
+  install scoped to the child process, rolls back on failure, and offers `-DryRun`, `-Uninstall`,
+  `-Branch`, `-InstallerPath` and `-Force`. An offline variant that bundles the CLI inside the
+  zip is documented as future work.
+- `scripts/package-release.mjs`: dependency-free deterministic ZIP writer (maximum deflate) that
+  builds `smartTranslate.zip`, `vencord-dist.zip`, `SmartTranslate-Setup.zip` and `SHA256SUMS`.
+  The release workflow attests and publishes all four assets.
+- Release and installer tests: `tests/unit/release.test.ts` (archive contents, determinism,
+  checksum manifest, provenance workflow) and `tests/unit/installer.test.ts` (fake payload and
+  CLI, rollback, uninstall, dry run, SHA-256 mismatch).
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

@@ -26,12 +26,34 @@ petición y se restauran después.
 
 ## Instalación
 
-### Desde un release (sin compilar)
+### Instalador de Windows (recomendado, sin compilar)
+
+1. Descarga `SmartTranslate-Setup.zip` del [último release](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases)
+   y extrae el zip completo en una carpeta que vayas a conservar.
+2. Cierra Discord si está abierto y haz doble clic en `Install.cmd`. Copia el `dist/` incluido a
+   `%LOCALAPPDATA%\SmartTranslate`, descarga el Vencord Installer CLI oficial v1.5.2 de
+   [Vencord/Installer](https://github.com/Vencord/Installer/releases) comprobando su SHA-256
+   fijado y parchea Discord con esa instalación de desarrollo. No pide permisos de
+   administrador para la instalación normal por usuario de Discord; solo necesita internet para
+   descargar ese CLI.
+3. Abre Discord → Ajustes → Vencord → Plugins, activa **SmartTranslate**, pega tu API key y
+   pulsa **Test connection**.
+
+Opciones: `Install.cmd -DryRun`, `Install.cmd -Uninstall`, `Install.cmd -Branch stable`,
+`Install.cmd -InstallerPath <exe>`, `Install.cmd -Force`. `INSTALL.txt` dentro del zip tiene el
+detalle. No muevas ni borres `%LOCALAPPDATA%\SmartTranslate`: el parche de Vencord apunta ahí.
+Para actualizar, extrae el nuevo `SmartTranslate-Setup.zip` y vuelve a ejecutar `Install.cmd`.
+
+La variante offline que incluye `VencordInstallerCli.exe` dentro del zip queda pendiente como
+trabajo futuro. Mientras tanto, `-InstallerPath` acepta un CLI que hayas descargado aparte.
+
+### Desde un release (manual)
 
 1. Descarga `vencord-dist.zip` del [último release](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases)
    y el [Vencord Installer CLI](https://github.com/Vencord/Installer/releases) para tu sistema.
 2. Extrae `vencord-dist.zip`; contiene la carpeta `dist/` ya compilada.
-3. Instala ese build en Discord apuntando el instalador a la carpeta extraída:
+3. Instala ese build en Discord apuntando `VENCORD_USER_DATA_DIR` a la carpeta extraída (la que
+   contiene `dist/`, no `dist/` en sí):
 
 ```powershell
 # Windows (PowerShell)

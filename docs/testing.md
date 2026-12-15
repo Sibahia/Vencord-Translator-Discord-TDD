@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | Unit | sanitizer, prompt, context, cache, languages, endpoints, errors, engine, store | `tests/unit` | none |
 | Provider/native | adapter with mocked `fetch`; helper with injected DNS lookup | `tests/unit` | none |
+| Release/installer | deterministic archives, checksums, release workflow assets, PowerShell installer flows with fake payload and CLI | `tests/unit/release.test.ts`, `tests/unit/installer.test.ts` | localhost only for the hash helper |
 | Evals (offline) | fixture invariants per prompt and sanitizer | `tests/evals/quality.test.ts` | none |
 | Vencord | typecheck, lint and build of the plugin | `.vencord/` checkout | install only |
 | Evals (live) | real model calls against the same fixtures | `tests/evals/live.test.ts` | yes, opt-in |
@@ -17,9 +18,16 @@ pnpm test            # all tests, no network
 pnpm eval            # offline quality evals only
 pnpm test:coverage   # v8 coverage with thresholds
 pnpm typecheck       # tsc for core, providers and tests
-pnpm lint:repo       # oxlint on our TypeScript
+pnpm lint:repo       # oxlint on our TypeScript and scripts
 pnpm verify          # test + typecheck + lint + upstream check
+pnpm package:release # build artifacts/ from a built .vencord checkout and plugin source
 ```
+
+The release packager tests run the real `scripts/package-release.mjs` against fixture trees.
+The installer tests run `scripts/install/install.ps1` with `pwsh`, a fake Vencord Installer CLI
+and temporary directories: they never touch Discord or the network. Real end-to-end installs
+are a manual pre-release check on Windows (fresh install, existing install, rollback, uninstall,
+PowerShell 5.1 and 7).
 
 `pnpm test` adds about 2 s of pnpm/corepack startup on Windows. For the fastest local loop,
 run `node node_modules/vitest/vitest.mjs run` (≈1.5 s internal, ≈3 s wall).
@@ -93,10 +101,11 @@ a key or a raw translation dump.
   can be tested in Node; the handler accepts `unknown` as its IPC event.
 - Efficiency guards are tests: payload size, context count, truncation and "cache hit makes no
   request".
-- Suite target: under 5 seconds locally. It runs in one worker with `isolate: false`
-  (`vitest.config.ts`): ~1.5 s instead of ~6.4 s. No test uses `vi.mock`, and every file that
-  mutates globals or timers resets them in `afterEach`; a test that needs a fresh module
-  registry must call `vi.resetModules()`.
+- Suite target: under 5 seconds for the core suite; the PowerShell installer tests add a few
+  seconds of `pwsh` process startup. It runs in one worker with `isolate: false`
+  (`vitest.config.ts`): ~1.5 s instead of ~6.4 s for the core tests. No test uses `vi.mock`, and
+  every file that mutates globals or timers resets them in `afterEach`; a test that needs a
+  fresh module registry must call `vi.resetModules()`.
 - Evals never run on pull requests; they require a secret and a token budget.
 
 ## Writing a test

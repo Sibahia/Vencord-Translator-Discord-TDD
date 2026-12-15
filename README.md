@@ -24,12 +24,34 @@ and URLs are replaced by opaque tokens before the request and restored afterward
 
 ## Install
 
-### From a release (no build step)
+### Windows installer (recommended, no build step)
+
+1. Download `SmartTranslate-Setup.zip` from the [latest release](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases)
+   and extract the whole zip to a folder you will keep.
+2. Close Discord if it is open, then double-click `Install.cmd`. It copies the bundled `dist/`
+   to `%LOCALAPPDATA%\SmartTranslate`, downloads the official Vencord Installer CLI v1.5.2 from
+   [Vencord/Installer](https://github.com/Vencord/Installer/releases) after verifying its pinned
+   SHA-256, and patches Discord for that dev install. It asks for no administrator rights on the
+   default per-user Discord install; internet is only needed for that CLI download.
+3. Open Discord -> Settings -> Vencord -> Plugins, enable **SmartTranslate**, paste your API key
+   and click **Test connection**.
+
+Options: `Install.cmd -DryRun`, `Install.cmd -Uninstall`, `Install.cmd -Branch stable`,
+`Install.cmd -InstallerPath <exe>`, `Install.cmd -Force`. `INSTALL.txt` inside the zip has the
+details. Keep `%LOCALAPPDATA%\SmartTranslate` in place: the Vencord patch points to it. To
+update, extract the new `SmartTranslate-Setup.zip` and run `Install.cmd` again.
+
+An offline variant that bundles `VencordInstallerCli.exe` inside the setup zip is not shipped
+yet; it is tracked as future work. Until then, `-InstallerPath` accepts a CLI you downloaded
+separately.
+
+### From a release (manual)
 
 1. Download `vencord-dist.zip` from the [latest release](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases)
    and the [Vencord Installer CLI](https://github.com/Vencord/Installer/releases) for your platform.
 2. Extract `vencord-dist.zip`; it contains the built `dist/` folder.
-3. Install that build into Discord, pointing the installer at the extracted folder:
+3. Install that build into Discord, pointing `VENCORD_USER_DATA_DIR` at the extracted folder
+   (the one that contains `dist/`, not `dist/` itself):
 
 ```powershell
 # Windows (PowerShell)

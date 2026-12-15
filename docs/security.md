@@ -55,6 +55,20 @@ never receives a translation API key: live evals are opt-in and run locally with
 
 No runtime dependencies. Dev dependencies are pinned by lockfile. GitHub Actions are pinned by
 commit SHA, and workflows use `permissions: contents: read` unless a job needs more.
+Release archives are deterministic, checksummed in `SHA256SUMS` and attested with GitHub
+provenance.
+
+### 7. Windows installer downloads
+
+`SmartTranslate-Setup.zip` bundles `Install.cmd`, `install.ps1` and the built `dist/`; it does not
+execute remote code. The script downloads only the official Vencord Installer CLI over HTTPS
+from `Vencord/Installer`, pinned to v1.5.2 and verified against the SHA-256 embedded in
+`install.ps1` before execution. A mismatch aborts the install and removes the downloaded file.
+A CLI passed with `-InstallerPath` is supplied and trusted by the user as-is.
+`VENCORD_USER_DATA_DIR` and `VENCORD_DEV_INSTALL` are set only on the installer child process
+and restored in a `finally` block. The default target is `%LOCALAPPDATA%\SmartTranslate` and
+does not require administrator rights. Bundling the CLI for offline installs is future work,
+not shipped yet.
 
 ## Endpoint validation
 

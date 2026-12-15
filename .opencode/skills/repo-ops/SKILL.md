@@ -32,7 +32,9 @@ Conventional commits, imperative, scoped: `feat(core): ...`, `fix(providers): ..
 1. `pnpm verify` green.
 2. Update `CHANGELOG.md` and `package.json` version.
 3. Annotated tag `vX.Y.Z`; push commit and tag.
-4. CI builds the artifact, checksum and provenance attestation.
+4. CI runs `node scripts/package-release.mjs` and publishes `smartTranslate.zip`,
+   `vencord-dist.zip`, `SmartTranslate-Setup.zip` (Windows installer) and `SHA256SUMS`, with
+   provenance attestations. The offline installer variant (CLI bundled in the zip) is future work.
 5. Tags are immutable: `.github/rulesets/tags.json` blocks deletion and updates of `v*`.
 
 ## Branch protection

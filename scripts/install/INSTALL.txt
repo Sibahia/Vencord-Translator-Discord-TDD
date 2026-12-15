@@ -1,0 +1,54 @@
+SmartTranslate installer for Discord (Windows)
+=============================================
+
+Requirements
+------------
+- Windows 10 or 11 with Discord installed (Stable, PTB or Canary).
+- Windows PowerShell 5.1 or PowerShell 7.
+- Internet access the first time, only to download the official Vencord Installer CLI.
+  The download is verified against the SHA-256 pinned in install.ps1.
+
+Install
+-------
+1. Extract the WHOLE SmartTranslate-Setup.zip to a folder you will keep.
+2. Close Discord (the installer can close it for you after asking).
+3. Double-click Install.cmd.
+4. Open Discord -> Settings -> Vencord -> Plugins, enable SmartTranslate, paste your
+   API key and click Test connection.
+
+What it does
+------------
+- Copies the bundled dist\ folder to %LOCALAPPDATA%\SmartTranslate\dist.
+- Downloads the official Vencord Installer CLI v1.5.2 from Vencord/Installer, checks its
+  SHA-256 and runs it with VENCORD_USER_DATA_DIR and VENCORD_DEV_INSTALL=1 for that
+  process only.
+- Does not request administrator rights for the default Discord install.
+
+Useful options (pass them through Install.cmd)
+----------------------------------------------
+  Install.cmd -DryRun                 Validate the payload and show the plan; changes nothing.
+  Install.cmd -Uninstall              Unpatch Discord and remove %LOCALAPPDATA%\SmartTranslate.
+  Install.cmd -Branch stable          Pass a Discord branch: auto, stable, ptb or canary.
+  Install.cmd -InstallerPath <exe>    Use a Vencord Installer CLI you already downloaded.
+  Install.cmd -Force                  Do not prompt before closing Discord or removing files.
+
+Set SMARTTRANSLATE_NO_PAUSE=1 before running Install.cmd to skip the final pause.
+
+Keep the install folder in place
+--------------------------------
+The Vencord patch points Discord to %LOCALAPPDATA%\SmartTranslate\dist\patcher.js.
+Do not move or delete that folder while SmartTranslate is installed. To update, extract
+the new SmartTranslate-Setup.zip and run Install.cmd again. To remove it, run
+Install.cmd -Uninstall.
+
+Offline variant
+---------------
+Not shipped yet: a future version may bundle VencordInstallerCli.exe inside the setup zip.
+Until then, use -InstallerPath with a CLI you downloaded separately if you need no
+network access during installation.
+
+License
+-------
+SmartTranslate is GPL-3.0-or-later. See LICENSE and NOTICE in this folder.
+The Vencord Installer CLI is downloaded from https://github.com/Vencord/Installer and
+keeps its own GPL-3.0 license.
