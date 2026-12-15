@@ -1,7 +1,9 @@
 /*
- * SmartTranslate — curated language list for the target selector.
+ * SmartTranslate — curated language list for the target selectors.
  * Deliberately small: every entry must be a language the model can render naturally.
  */
+
+import type { Locale } from "./i18n";
 
 export interface Language {
     code: string;
@@ -34,6 +36,32 @@ export const LANGUAGES: readonly Language[] = [
     { code: "fi", name: "Finnish" }
 ];
 
+const SPANISH_NAMES: Record<string, string> = {
+    en: "Inglés",
+    es: "Español",
+    pt: "Portugués",
+    fr: "Francés",
+    de: "Alemán",
+    it: "Italiano",
+    nl: "Neerlandés",
+    pl: "Polaco",
+    ru: "Ruso",
+    uk: "Ucraniano",
+    tr: "Turco",
+    ar: "Árabe",
+    he: "Hebreo",
+    hi: "Hindi",
+    ja: "Japonés",
+    ko: "Coreano",
+    zh: "Chino (simplificado)",
+    "zh-TW": "Chino (tradicional)",
+    vi: "Vietnamita",
+    th: "Tailandés",
+    id: "Indonesio",
+    sv: "Sueco",
+    fi: "Finés"
+};
+
 const BY_CODE = new Map(LANGUAGES.map(language => [language.code.toLowerCase(), language]));
 const BY_NAME = new Map(LANGUAGES.map(language => [language.name.toLowerCase(), language]));
 
@@ -54,6 +82,27 @@ export function languageName(code: string): string {
     return resolveLanguage(code)?.name ?? code.trim();
 }
 
+/** Display label for selectors and metadata, localized without changing prompt names. */
+export function languageLabel(code: string, locale: Locale): string {
+    const language = resolveLanguage(code);
+    if (!language) return code.trim();
+    if (locale === "es") return SPANISH_NAMES[language.code] ?? language.name;
+    return language.name;
+}
+
 export function isSupportedLanguage(code: string): boolean {
     return resolveLanguage(code) !== null;
+}
+
+export type TranslationDirection = "incoming" | "outgoing";
+
+export interface LanguageSettings {
+    /** Language for messages the user translates to read. */
+    targetLanguage: string;
+    /** Language for the user's own messages before sending. */
+    outgoingLanguage: string;
+}
+
+export function targetLanguageFor(direction: TranslationDirection, settings: LanguageSettings): string {
+    return direction === "outgoing" ? settings.outgoingLanguage : settings.targetLanguage;
 }

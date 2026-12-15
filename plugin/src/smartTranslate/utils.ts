@@ -14,6 +14,8 @@ import { createCache } from "./core/cache";
 import { messageContent, selectContext } from "./core/context";
 import { translate as runTranslation } from "./core/engine";
 import { toTranslationError, userMessageFor } from "./core/errors";
+import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
+import { targetLanguageFor } from "./core/languages";
 import { createTranslationStore } from "./core/store";
 import type { ContextEntry, MessageLike, TranslationValue } from "./core/types";
 import { createProvider, type FetchLike, type ProviderId } from "./providers";
@@ -27,6 +29,19 @@ export type TranslateTarget = MessageLike & { id: string; channel_id: string; };
 
 const cache = createCache<TranslationValue>();
 const Native = VencordNative.pluginHelpers.SmartTranslate as PluginNative<typeof import("./native")>;
+
+export function currentLocale(): Locale {
+    return resolveLocale(settings.store.uiLanguage);
+}
+
+export function tr(key: MessageKey, vars?: Record<string, string | number>): string {
+    return t(currentLocale(), key, vars);
+}
+
+export function errorMessage(error: unknown): string {
+    const normalized = toTranslationError(error);
+    return userMessageFor(normalized.kind, currentLocale());
+}
 
 function nativeFetch(url: string, init: Parameters<FetchLike>[1]) {
     if (IS_WEB) {
@@ -67,6 +82,7 @@ function channelMessages(channelId: string): MessageLike[] {
 
 async function translateText(
     text: string,
+    targetLanguage: string,
     targetId?: string,
     channelId?: string
 ): Promise<TranslationValue> {
@@ -85,7 +101,7 @@ async function translateText(
         { provider: client, cache },
         {
             text,
-            targetLanguage: settings.store.targetLanguage,
+            targetLanguage,
             context,
             namespace
         }
@@ -107,15 +123,16 @@ export async function translateMessage(
     const text = messageContent(message);
     if (!text) return;
 
-    translations.publish(message.id, { status: "loading", content: text });
+    const targetLanguage = targetLanguageFor("incoming", settings.store);
+    translations.publish(message.id, { status: "loading", content: text, targetLanguage });
 
     try {
-        const value = await translateText(text, message.id, message.channel_id);
-        translations.publish(message.id, { status: "ready", content: text, value });
+        const value = await translateText(text, targetLanguage, message.id, message.channel_id);
+        translations.publish(message.id, { status: "ready", content: text, targetLanguage, value });
     } catch (error) {
         const normalized = toTranslationError(error);
-        translations.publish(message.id, { status: "error", content: text, kind: normalized.kind });
-        showToast({ text: normalized.message, variant: "critical" });
+        translations.publish(message.id, { status: "error", content: text, targetLanguage, kind: normalized.kind });
+        showToast({ text: userMessageFor(normalized.kind, currentLocale()), variant: "critical" });
     }
 }
 
@@ -129,10 +146,11 @@ export async function translateOutgoing(text: string, channelId: string): Promis
     if (!text.trim()) return null;
 
     try {
-        const value = await translateText(text, undefined, channelId);
+        const targetLanguage = targetLanguageFor("outgoing", settings.store);
+        const value = await translateText(text, targetLanguage, undefined, channelId);
         return value.translation;
     } catch (error) {
-        showToast({ text: toTranslationError(error).message, variant: "critical" });
+        showToast({ text: errorMessage(error), variant: "critical" });
         return null;
     }
 }
@@ -142,10 +160,11 @@ export async function translateSelection(text: string): Promise<void> {
     if (!trimmed) return;
 
     try {
-        const value = await translateText(trimmed);
+        const targetLanguage = targetLanguageFor("incoming", settings.store);
+        const value = await translateText(trimmed, targetLanguage);
         showToast({ text: value.translation, variant: "success" });
     } catch (error) {
-        showToast({ text: toTranslationError(error).message, variant: "critical" });
+        showToast({ text: errorMessage(error), variant: "critical" });
     }
 }
 
@@ -160,10 +179,8 @@ export async function testConnection(): Promise<void> {
         }, { fetch: nativeFetch as FetchLike });
 
         await probeProvider(client);
-        showToast({ text: "SmartTranslate: connection OK.", variant: "success" });
+        showToast({ text: tr("toast.connectionOk"), variant: "success" });
     } catch (error) {
-        showToast({ text: toTranslationError(error).message, variant: "critical" });
+        showToast({ text: errorMessage(error), variant: "critical" });
     }
 }
-
-export { userMessageFor };

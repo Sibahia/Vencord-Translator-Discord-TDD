@@ -12,6 +12,7 @@ plugin/src/smartTranslate/
 ├── core/             pure TypeScript: no React, DOM, webpack or Vencord imports
 │   ├── types.ts      structural interfaces (Discord Message satisfies them)
 │   ├── errors.ts     error taxonomy and user-facing messages
+│   ├── i18n.ts       English/Spanish interface strings and interpolation
 │   ├── sanitizer.ts  placeholder extraction and restoration
 │   ├── prompt.ts     prompt construction and response parsing
 │   ├── context.ts    context selection and formatting
@@ -36,11 +37,17 @@ state lives behind an injected function.
    (`message.content`, snapshot content, or automod embed description).
 2. **utils.ts** reads settings, selects the provider, and builds the context source
    (`MessageStore.getMessages(channelId)` → `._array`) when context is enabled.
+   Incoming translations (accessory, context menu, selection) use `targetLanguage`;
+   outgoing auto-translation uses the independent `outgoingLanguage`.
 3. **engine.ts** checks the cache, sanitizes the target message, builds the prompt, calls
    the provider, restores placeholders and stores the result.
 4. **UI** renders the accessory or shows a toast on failure. `core/store.ts` holds the
-   per-message state and hides it when the message content changed; Retry re-runs the same
-   translation with the current settings.
+   per-message state and hides it when the message content or target language changed;
+   Retry re-runs the same translation with the current settings.
+5. **core/i18n.ts** resolves the interface language (`uiLanguage`, Spanish by default,
+   English optional). `core/errors.ts` exposes error kinds and localized messages; prompt
+   language names remain canonical English so translation quality does not depend on UI
+   language.
 
 Settings show a warning when the endpoint override points outside the preset hosts
 (`core/endpoints.ts`), so the user sees where the API key is about to go.

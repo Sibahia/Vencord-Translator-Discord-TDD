@@ -96,9 +96,12 @@ la fuente canónica.
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Debe ser HTTPS |
 | Modelo | `llama-3.3-70b-versatile` | Cualquier modelo de chat del endpoint |
 | API key | vacía | Vencord la guarda en texto plano en tu equipo |
+| Idioma de la interfaz | Español | Español o English para ajustes, menús, avisos y errores |
+| Traducir mensajes recibidos a | Español | Idioma de lectura para el accesorio, menú y selección |
+| Traducir mis mensajes enviados a | Inglés | Idioma de salida al enviar |
 | Incluir contexto | sí | Mensajes recientes como contexto de tono |
 | Mensajes de contexto | 4 | 1–8 |
-| Auto-traducir al enviar | no | Añade latencia a cada envío |
+| Auto-traducir al enviar | no | Usa el idioma de salida; añade latencia a cada envío |
 
 Si el endpoint no es uno de los hosts de los presets, los ajustes muestran el host exacto que
 recibirá tu API key. La key solo se envía al endpoint configurado; cambiarlo la envía allí, así

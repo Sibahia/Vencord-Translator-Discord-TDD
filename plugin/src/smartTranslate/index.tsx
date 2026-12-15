@@ -11,10 +11,15 @@ import type { Message } from "@vencord/discord-types";
 import { Menu } from "@webpack/common";
 
 import { messageContent } from "./core/context";
+import { resolveLocale, t } from "./core/i18n";
 import { settings } from "./settings";
 import { SmartTranslateChatBarButton, SmartTranslateIcon } from "./ui/ChatBarButton";
 import { TranslationAccessory } from "./ui/TranslationAccessory";
 import { translateMessage, translateOutgoing, translateSelection } from "./utils";
+
+function locale() {
+    return resolveLocale(settings.store.uiLanguage);
+}
 
 const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { message: Message; }) => {
     const selection = document.getSelection()?.toString().trim();
@@ -28,7 +33,9 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { m
     group.splice(index + 1, 0, (
         <Menu.MenuItem
             id="smarttranslate-message"
-            label={selection ? "Translate selection" : "Translate with SmartTranslate"}
+            label={selection
+                ? t(locale(), "action.translateSelection")
+                : t(locale(), "action.translateWith")}
             icon={SmartTranslateIcon}
             action={() => {
                 if (selection) void translateSelection(selection);
@@ -40,7 +47,9 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { m
 
 export default definePlugin({
     name: "SmartTranslate",
-    description: "Context-aware translation through any OpenAI-compatible endpoint.",
+    get description() {
+        return t(locale(), "plugin.description");
+    },
     tags: ["Chat", "Utility"],
     authors: [{ name: "Sibahia", id: 0n }],
     settings,
@@ -60,7 +69,7 @@ export default definePlugin({
             if (!messageContent(message)) return null;
 
             return {
-                label: "Translate",
+                label: t(locale(), "action.translate"),
                 icon: SmartTranslateIcon,
                 onClick: () => void translateMessage(message)
             };

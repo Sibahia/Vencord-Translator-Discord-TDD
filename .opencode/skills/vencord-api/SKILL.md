@@ -66,6 +66,19 @@ Visibility checks are the second argument: `{ key: { hidden() { ... } } }`.
 Import Discord types from `@vencord/discord-types` only in renderer code. `core/` uses
 structural interfaces so it compiles without Vencord.
 
+## Themes and localized settings
+
+- Use current Discord/Vencord theme tokens: `--text-default`, `--text-muted`,
+  `--text-subtle`, `--text-link`, `--text-danger`, `--status-danger`, `--status-warning`,
+  `--status-positive`, `--brand-500`. Do not use legacy `--text-normal`, `--text-positive`
+  or `--text-warning`; some themes resolve them to the background colour.
+- Localized setting labels/descriptions/options can use getters (`get description() { ... }`)
+  reading the current `uiLanguage`. Vencord reads them during render and its settings modal
+  re-renders via `useSettings`, so switching language updates the UI without a restart.
+- React components that display translated strings must subscribe with
+  `settings.use(["uiLanguage", ...])`; non-React callbacks read `settings.store.uiLanguage`
+  at call time.
+
 ## Known traps
 
 - `settings.ts` is wrong: upstream uses `settings.tsx`.

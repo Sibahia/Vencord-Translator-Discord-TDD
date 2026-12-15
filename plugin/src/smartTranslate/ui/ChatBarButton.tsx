@@ -8,6 +8,8 @@ import { classes } from "@utils/misc";
 import { IconComponent } from "@utils/types";
 import { showToast } from "@webpack/common";
 
+import { resolveLocale, t } from "../core/i18n";
+import { languageLabel } from "../core/languages";
 import { settings } from "../settings";
 import { cl } from "../utils";
 
@@ -26,21 +28,28 @@ export const SmartTranslateIcon: IconComponent = ({ height = 20, width = 20, cla
 );
 
 export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }) => {
-    const { autoTranslate } = settings.use(["autoTranslate"]);
+    const { autoTranslate, uiLanguage, outgoingLanguage } = settings.use([
+        "autoTranslate",
+        "uiLanguage",
+        "outgoingLanguage"
+    ]);
 
     if (!isMainChat) return null;
 
+    const locale = resolveLocale(uiLanguage);
+    const outgoing = languageLabel(outgoingLanguage, locale);
+
     return (
         <ChatBarButton
-            tooltip={autoTranslate
-                ? "SmartTranslate: auto-translate is on. Click to turn it off."
-                : "SmartTranslate: auto-translate is off. Click to turn it on."}
+            tooltip={t(locale, autoTranslate ? "chatButton.tooltipOn" : "chatButton.tooltipOff", {
+                language: outgoing
+            })}
             onClick={() => {
                 settings.store.autoTranslate = !autoTranslate;
 
                 if (!settings.store.apiKey) {
                     showToast({
-                        text: "SmartTranslate: add an API key in the plugin settings.",
+                        text: t(locale, "toast.missingApiKey"),
                         variant: "critical"
                     });
                 }

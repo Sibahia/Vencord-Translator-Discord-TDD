@@ -4,7 +4,7 @@
 
 | Layer | What | Where | Network |
 | --- | --- | --- | --- |
-| Unit | sanitizer, prompt, context, cache, languages, endpoints, errors, engine, store | `tests/unit` | none |
+| Unit | sanitizer, prompt, context, cache, languages, i18n, stylesheet theme tokens, endpoints, errors, engine, store | `tests/unit` | none |
 | Provider/native | adapter with mocked `fetch`; helper with injected DNS lookup | `tests/unit` | none |
 | Release/installer | deterministic archives, checksums, release workflow assets; PowerShell installer flows with fake payload and CLI, non-interactive branch arguments, rollback, uninstall, dry run, SHA-256 verification | `tests/unit/release.test.ts`, `tests/unit/installer.test.ts` | localhost only for the download tests |
 | Evals (offline) | fixture invariants per prompt and sanitizer | `tests/evals/quality.test.ts` | none |
