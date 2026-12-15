@@ -1,6 +1,6 @@
 # Checklist
 
-Estado verificado: 2026-12-14 · versión `0.2.0` · pin de Vencord `a2725546`.
+Estado verificado: 2026-12-15 · versión `0.3.0` · pin de Vencord `a2725546`.
 
 Regla: marca `- [x]` solo con evidencia de la misma sesión (comando ejecutado o
 `path:line`). Porcentaje de bloque = ítems marcados / ítems totales; global = suma
@@ -56,13 +56,13 @@ alcance cumplido y la deuda queda como trabajo explícito.
 
 ## 5. Pruebas y cobertura — 15 %
 
-- [x] Suite única verde sin red: 182 pasados, 12 skipped (live).
+- [x] Suite única verde sin red: 246 pasados, 12 skipped (live).
 - [x] `pnpm typecheck` sin errores.
 - [x] `pnpm lint:repo` sin warnings.
 - [x] Tests adversariales de fixtures y `native.ts` sin Electron.
 - [x] Guards de eficiencia: payload, número de mensajes, truncado y "cache hit no llama".
 - [x] Umbrales 85 % líneas/funciones y 80 % ramas configurados.
-- [x] Cobertura medida: 96,3 % líneas, 91,5 % ramas, 96,6 % funciones, 98,8 % sentencias.
+- [x] Cobertura medida: 97,8 % líneas, 90,5 % ramas, 94,4 % funciones, 95,3 % sentencias.
 - [x] Evals offline dentro de `pnpm test`; live fuera de PRs.
 - [x] Invariantes de repositorio (AGENTS.md, pin, cero dependencias, pureza de `core/`).
 - [x] Sin dependencias de runtime ni inferencia local.
@@ -75,7 +75,7 @@ alcance cumplido y la deuda queda como trabajo explícito.
 - [x] Acciones fijadas por SHA y `permissions` mínimos.
 - [x] Lockfiles de pnpm y de Vencord versionados.
 - [x] Ruleset de tags `v*` sin bypass (deletion + update prohibidos).
-- [x] Release `v0.2.0` con `vencord-dist.zip`, `smartTranslate.zip` y `SHA256SUMS`.
+- [x] Release `v0.3.0` con `vencord-dist.zip`, `smartTranslate.zip`, `SmartTranslate-Setup.zip` y `SHA256SUMS`.
 - [x] Atestación de procedencia del artefacto.
 - [x] Workflow de release reproducible desde el tag.
 - [x] Verificación de `index.tsx` antes de empaquetar.
@@ -95,7 +95,7 @@ alcance cumplido y la deuda queda como trabajo explícito.
 - [x] `docs/architecture.md`, `docs/testing.md`, `docs/security.md`, `docs/workflow.md`,
       `docs/upstream.md`, `docs/checklist.md`.
 - [x] `README.md` y `README.es.md`.
-- [x] `CHANGELOG.md` con `0.2.0` y `Unreleased`.
+- [x] `CHANGELOG.md` con `0.3.0` y `Unreleased`.
 - [x] Seis skills de proyecto documentadas en `docs/workflow.md` (test de invariantes).
 - [x] Agentes y comandos en `.opencode/`.
 - [x] Sin deriva doc ↔ código en seguridad, testing, instalación y presets.
