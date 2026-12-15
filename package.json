@@ -1,6 +1,6 @@
 {
   "name": "smarttranslate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Contextual LLM translator for Discord, shipped as a Vencord userplugin",
   "license": "GPL-3.0-or-later",
