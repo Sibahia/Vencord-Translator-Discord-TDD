@@ -17,7 +17,8 @@ Where the Vencord dev install lives. Defaults to %LOCALAPPDATA%\SmartTranslate.
 Use a local VencordInstallerCli executable instead of downloading it.
 
 .PARAMETER Branch
-Optional Discord branch passed to the Vencord installer: auto, stable, ptb or canary.
+Discord branch passed to the Vencord installer: auto (default), stable, ptb or canary.
+Always passed so the CLI never waits for an interactive selection.
 
 .PARAMETER DryRun
 Validate the payload and print the plan without modifying Discord or the filesystem.
@@ -33,7 +34,7 @@ param(
     [string]$PayloadDir = "",
     [string]$TargetDir = "",
     [string]$InstallerPath = "",
-    [string]$Branch = "",
+    [string]$Branch = "auto",
     [switch]$DryRun,
     [switch]$Uninstall,
     [switch]$Force
@@ -357,11 +358,15 @@ function Invoke-Main {
         [bool]$Force
     )
 
+    Assert-Branch -Value $Branch
+    if ([string]::IsNullOrWhiteSpace($Branch)) {
+        $Branch = "auto"
+    }
     $target = Get-TargetDirectory -Requested $TargetDir
 
     if ($Uninstall) {
         if ($DryRun) {
-            Write-Host "Dry run: would run VencordInstallerCli --uninstall and remove $target."
+            Write-Host "Dry run: would run VencordInstallerCli --uninstall --branch $Branch and remove $target."
             return 0
         }
 
@@ -371,7 +376,7 @@ function Invoke-Main {
         try {
             $cli = Get-InstallerCli -ExplicitPath $InstallerPath -TempDir $tempDir
             Write-Host "Uninstalling SmartTranslate from Discord..."
-            Invoke-VencordCli -CliPath $cli -DataDir $target -CliArgs @("--uninstall")
+            Invoke-VencordCli -CliPath $cli -DataDir $target -CliArgs @("--uninstall", "--branch", $Branch)
         } catch {
             Restore-Discord -ExePath $discordExe
             throw
@@ -389,19 +394,19 @@ function Invoke-Main {
         return 0
     }
 
-    Assert-Branch -Value $Branch
     $sourceDist = Assert-Payload -Directory $PayloadDir
 
     if ($DryRun) {
         Write-Host "Dry run: no changes will be made."
         Write-Host "  Payload: $sourceDist"
         Write-Host "  Target:  $target\dist"
+        Write-Host "  Branch:  $Branch"
         if (-not [string]::IsNullOrWhiteSpace($InstallerPath)) {
             Write-Host "  Vencord Installer CLI: $InstallerPath"
         } else {
             Write-Host "  Vencord Installer CLI: download $($script:CliVersion) from GitHub and verify SHA-256 $($script:CliSha256)"
         }
-        Write-Host "  Would run VencordInstallerCli --install with VENCORD_DEV_INSTALL=1"
+        Write-Host "  Would run VencordInstallerCli --install --branch $Branch with VENCORD_DEV_INSTALL=1"
         return 0
     }
 
@@ -414,12 +419,9 @@ function Invoke-Main {
         $cli = Get-InstallerCli -ExplicitPath $InstallerPath -TempDir $tempDir
         $state = Copy-PayloadToTarget -SourceDist $sourceDist -TargetDir $target
 
-        $cliArgs = @("--install")
-        if (-not [string]::IsNullOrWhiteSpace($Branch)) {
-            $cliArgs += @("--branch", $Branch)
-        }
+        $cliArgs = @("--install", "--branch", $Branch)
 
-        Write-Host "Patching Discord with SmartTranslate (dev install at $target)..."
+        Write-Host "Patching Discord with SmartTranslate (dev install at $target, branch $Branch)..."
         Invoke-VencordCli -CliPath $cli -DataDir $target -CliArgs $cliArgs
 
         if ($null -ne $state.Backup -and (Test-Path -LiteralPath $state.Backup)) {

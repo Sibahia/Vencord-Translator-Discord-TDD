@@ -28,7 +28,10 @@ Useful options (pass them through Install.cmd)
 ----------------------------------------------
   Install.cmd -DryRun                 Validate the payload and show the plan; changes nothing.
   Install.cmd -Uninstall              Unpatch Discord and remove %LOCALAPPDATA%\SmartTranslate.
-  Install.cmd -Branch stable          Pass a Discord branch: auto, stable, ptb or canary.
+  Install.cmd -Branch stable          Discord branch: auto (default), stable, ptb or canary.
+                                      "auto" selects the first installed branch without prompting.
+                                      Use an explicit branch for both install and uninstall when
+                                      you have more than one Discord branch installed.
   Install.cmd -InstallerPath <exe>    Use a Vencord Installer CLI you already downloaded.
   Install.cmd -Force                  Do not prompt before closing Discord or removing files.
 

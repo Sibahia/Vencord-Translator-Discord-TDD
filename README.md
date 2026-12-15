@@ -37,9 +37,12 @@ and URLs are replaced by opaque tokens before the request and restored afterward
    and click **Test connection**.
 
 Options: `Install.cmd -DryRun`, `Install.cmd -Uninstall`, `Install.cmd -Branch stable`,
-`Install.cmd -InstallerPath <exe>`, `Install.cmd -Force`. `INSTALL.txt` inside the zip has the
-details. Keep `%LOCALAPPDATA%\SmartTranslate` in place: the Vencord patch points to it. To
-update, extract the new `SmartTranslate-Setup.zip` and run `Install.cmd` again.
+`Install.cmd -InstallerPath <exe>`, `Install.cmd -Force`. `-Branch` accepts `auto` (default,
+picks the first installed branch without prompting), `stable`, `ptb` or `canary`; if you have
+several Discord branches installed, pass the same branch when installing and uninstalling.
+`INSTALL.txt` inside the zip has the details. Keep `%LOCALAPPDATA%\SmartTranslate` in place:
+the Vencord patch points to it. To update, extract the new `SmartTranslate-Setup.zip` and run
+`Install.cmd` again.
 
 An offline variant that bundles `VencordInstallerCli.exe` inside the setup zip is not shipped
 yet; it is tracked as future work. Until then, `-InstallerPath` accepts a CLI you downloaded

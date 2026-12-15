@@ -40,9 +40,12 @@ petición y se restauran después.
    pulsa **Test connection**.
 
 Opciones: `Install.cmd -DryRun`, `Install.cmd -Uninstall`, `Install.cmd -Branch stable`,
-`Install.cmd -InstallerPath <exe>`, `Install.cmd -Force`. `INSTALL.txt` dentro del zip tiene el
-detalle. No muevas ni borres `%LOCALAPPDATA%\SmartTranslate`: el parche de Vencord apunta ahí.
-Para actualizar, extrae el nuevo `SmartTranslate-Setup.zip` y vuelve a ejecutar `Install.cmd`.
+`Install.cmd -InstallerPath <exe>`, `Install.cmd -Force`. `-Branch` acepta `auto` (por defecto,
+elige la primera rama instalada sin preguntar), `stable`, `ptb` o `canary`; si tienes varias
+ramas de Discord instaladas, indica la misma rama al instalar y al desinstalar. `INSTALL.txt`
+dentro del zip tiene el detalle. No muevas ni borres `%LOCALAPPDATA%\SmartTranslate`: el parche
+de Vencord apunta ahí. Para actualizar, extrae el nuevo `SmartTranslate-Setup.zip` y vuelve a
+ejecutar `Install.cmd`.
 
 La variante offline que incluye `VencordInstallerCli.exe` dentro del zip queda pendiente como
 trabajo futuro. Mientras tanto, `-InstallerPath` acepta un CLI que hayas descargado aparte.
