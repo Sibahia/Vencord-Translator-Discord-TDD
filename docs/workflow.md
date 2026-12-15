@@ -141,5 +141,11 @@ available. Never add a bypass actor.
 
 1. Merge the PR (squash).
 2. `/release X.Y.Z` updates `CHANGELOG.md`, bumps `package.json`, creates the tag.
-3. CI builds the artifact, writes the checksum and attests provenance.
+3. CI runs `node scripts/package-release.mjs` (also `pnpm package:release`), which builds
+   `smartTranslate.zip`, `vencord-dist.zip` and `SmartTranslate-Setup.zip` with deterministic
+   maximum-deflate ZIPs, then writes `SHA256SUMS` and attests provenance for all four assets.
 4. Tags are immutable; never move or delete one.
+
+`SmartTranslate-Setup.zip` is Windows-only today: `Install.cmd` + `install.ps1` download the
+official Vencord Installer CLI at install time and verify its pinned SHA-256. An offline variant
+that bundles the CLI inside the zip is documented future work, not shipped yet.
