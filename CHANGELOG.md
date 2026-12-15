@@ -21,6 +21,13 @@ All notable changes to this project are documented here. Format based on
   checksum manifest, provenance workflow) and `tests/unit/installer.test.ts` (fake payload and
   CLI, rollback, uninstall, dry run, SHA-256 mismatch).
 
+### Fixed
+
+- `Install.cmd` now works under Windows PowerShell 5.1 without `-PayloadDir`: the installer
+  resolves its bundled `dist/` folder in the script body instead of relying on `$PSScriptRoot`
+  in a `param()` default, which is empty on PowerShell 5.1. Added a Windows PowerShell 5.1
+  regression test.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
