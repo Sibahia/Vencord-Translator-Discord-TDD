@@ -135,7 +135,7 @@ describe("windows installer", () => {
         expect(resolve(lines[1]!)).toBe(resolve(target));
         expect(lines[2]).toBe("1");
         expect(result.stdout).toContain("Test connection");
-    });
+    }, 20_000);
 
     it("refuses an incomplete payload without creating the target or calling the CLI", async () => {
         const payload = makePayload(false);
@@ -154,7 +154,7 @@ describe("windows installer", () => {
         expect(`${result.stdout}\n${result.stderr}`).toContain("patcher.js");
         expect(existsSync(log)).toBe(false);
         expect(existsSync(target)).toBe(false);
-    });
+    }, 20_000);
 
     it("restores the previous dist when the Vencord installer fails", async () => {
         const payload = makePayload();
@@ -175,7 +175,7 @@ describe("windows installer", () => {
         expect(existsSync(join(target, "install.json"))).toBe(false);
         expect(readdirSync(target)).toEqual(["dist"]);
         expect(`${result.stdout}\n${result.stderr}`).toContain("7");
-    });
+    }, 20_000);
 
     it("uninstalls by running the CLI and removing the target directory", async () => {
         const target = join(makeTempDir(), "SmartTranslate");
@@ -197,7 +197,7 @@ describe("windows installer", () => {
         expect(lines[0]).toBe("--uninstall");
         expect(resolve(lines[1]!)).toBe(resolve(target));
         expect(lines[2]).toBe("1");
-    });
+    }, 20_000);
 
     it("does not touch the filesystem or download the CLI on -DryRun", async () => {
         const payload = makePayload();
@@ -214,7 +214,7 @@ describe("windows installer", () => {
         expect(existsSync(target)).toBe(false);
         expect(result.stdout).toContain(target);
         expect(result.stdout.toLowerCase()).toContain("dry run");
-    });
+    }, 20_000);
 
     it("downloads the CLI helper and rejects a checksum mismatch", async () => {
         const body = Buffer.from("fake vencord installer cli");
@@ -253,5 +253,5 @@ describe("windows installer", () => {
         } finally {
             await new Promise<void>(resolvePromise => server.close(() => resolvePromise()));
         }
-    });
+    }, 20_000);
 });

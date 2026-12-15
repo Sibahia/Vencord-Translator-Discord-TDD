@@ -93,8 +93,12 @@ function Get-VencordInstallerCli {
         throw "SHA-256 mismatch for Vencord Installer CLI (expected $expected, got $actual). Aborting."
     }
 
-    if (Get-Command Unblock-File -ErrorAction SilentlyContinue) {
-        Unblock-File -LiteralPath $destinationFull -ErrorAction SilentlyContinue
+    if ($env:OS -eq "Windows_NT" -and (Get-Command Unblock-File -ErrorAction SilentlyContinue)) {
+        try {
+            Unblock-File -LiteralPath $destinationFull -ErrorAction SilentlyContinue
+        } catch {
+            # Mark-of-the-Web is a Windows-only concern; never fail the install on it.
+        }
     }
 
     return $destinationFull
