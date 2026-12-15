@@ -8,45 +8,105 @@ import { Button } from "@components/Button";
 import { OptionType } from "@utils/types";
 
 import { endpointHost, isKnownEndpoint } from "./core/endpoints";
-import { LANGUAGES } from "./core/languages";
+import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
+import { LANGUAGES, languageLabel } from "./core/languages";
 import { PROVIDER_PRESETS } from "./providers";
 import { cl, testConnection } from "./utils";
 
+function currentLocale(): Locale {
+    return resolveLocale(settings.store.uiLanguage);
+}
+
+function tr(key: MessageKey, vars?: Record<string, string | number>): string {
+    return t(currentLocale(), key, vars);
+}
+
+function languageOptions(defaultCode: string) {
+    const locale = currentLocale();
+    return LANGUAGES.map(language => ({
+        label: languageLabel(language.code, locale),
+        value: language.code,
+        default: language.code === defaultCode
+    }));
+}
+
 function EndpointWarning() {
-    const { endpoint } = settings.use(["endpoint"]);
+    const { endpoint, uiLanguage } = settings.use(["endpoint", "uiLanguage"]);
     if (!endpoint || isKnownEndpoint(endpoint)) return null;
 
+    const locale = resolveLocale(uiLanguage);
     const host = endpointHost(endpoint);
     return (
         <div className={cl("warning")}>
             {host
-                ? `Your API key will be sent to ${host}.`
-                : "That endpoint is not a valid https URL."}
-            {" "}Only use endpoints you trust.
+                ? t(locale, "settings.endpointWarning.host", { host })
+                : t(locale, "settings.endpointWarning.invalid")}
+            {" "}
+            {t(locale, "settings.endpointWarning.trusted")}
         </div>
     );
 }
 
+function ConnectionTestButton() {
+    const { uiLanguage } = settings.use(["uiLanguage"]);
+    const locale = resolveLocale(uiLanguage);
+    return (
+        <Button onClick={() => void testConnection()}>
+            {t(locale, "settings.connectionTest.button")}
+        </Button>
+    );
+}
+
 export const settings = definePluginSettings({
+    uiLanguage: {
+        type: OptionType.SELECT,
+        get displayName() {
+            return tr("settings.uiLanguage.displayName");
+        },
+        get description() {
+            return tr("settings.uiLanguage.description");
+        },
+        options: [
+            { label: "Español", value: "es", default: true },
+            { label: "English", value: "en" }
+        ]
+    },
     provider: {
         type: OptionType.SELECT,
-        description: "Translation provider",
-        options: [
-            { label: PROVIDER_PRESETS.groq.label, value: "groq", default: true },
-            { label: PROVIDER_PRESETS.gemini.label, value: "gemini" },
-            { label: PROVIDER_PRESETS.openrouter.label, value: "openrouter" },
-            { label: PROVIDER_PRESETS.custom.label, value: "custom" }
-        ]
+        get displayName() {
+            return tr("settings.provider.displayName");
+        },
+        get description() {
+            return tr("settings.provider.description");
+        },
+        get options() {
+            return [
+                { label: PROVIDER_PRESETS.groq.label, value: "groq", default: true },
+                { label: PROVIDER_PRESETS.gemini.label, value: "gemini" },
+                { label: PROVIDER_PRESETS.openrouter.label, value: "openrouter" },
+                { label: tr("settings.provider.custom"), value: "custom" }
+            ];
+        }
     },
     apiKey: {
         type: OptionType.STRING,
-        description: "API key. Vencord stores it in plain text on this machine.",
+        get displayName() {
+            return tr("settings.apiKey.displayName");
+        },
+        get description() {
+            return tr("settings.apiKey.description");
+        },
         default: "",
         componentProps: { type: "password" }
     },
     endpoint: {
         type: OptionType.STRING,
-        description: "Endpoint override. Must be https. Required for a custom provider.",
+        get displayName() {
+            return tr("settings.endpoint.displayName");
+        },
+        get description() {
+            return tr("settings.endpoint.description");
+        },
         default: ""
     },
     endpointWarning: {
@@ -55,41 +115,72 @@ export const settings = definePluginSettings({
     },
     model: {
         type: OptionType.STRING,
-        description: "Model override. Empty uses the provider default.",
+        get displayName() {
+            return tr("settings.model.displayName");
+        },
+        get description() {
+            return tr("settings.model.description");
+        },
         default: ""
     },
     connectionTest: {
         type: OptionType.COMPONENT,
-        component: () => (
-            <Button onClick={() => void testConnection()}>
-                Test connection
-            </Button>
-        )
+        component: ConnectionTestButton
     },
     targetLanguage: {
         type: OptionType.SELECT,
-        description: "Translate into",
-        options: LANGUAGES.map(language => ({
-            label: language.name,
-            value: language.code,
-            default: language.code === "en"
-        }))
+        get displayName() {
+            return tr("settings.targetLanguage.displayName");
+        },
+        get description() {
+            return tr("settings.targetLanguage.description");
+        },
+        get options() {
+            return languageOptions("es");
+        }
+    },
+    outgoingLanguage: {
+        type: OptionType.SELECT,
+        get displayName() {
+            return tr("settings.outgoingLanguage.displayName");
+        },
+        get description() {
+            return tr("settings.outgoingLanguage.description");
+        },
+        get options() {
+            return languageOptions("en");
+        }
     },
     includeContext: {
         type: OptionType.BOOLEAN,
-        description: "Send recent channel messages as tone context. They go to the endpoint.",
+        get displayName() {
+            return tr("settings.includeContext.displayName");
+        },
+        get description() {
+            return tr("settings.includeContext.description");
+        },
         default: true
     },
     contextMessages: {
         type: OptionType.SLIDER,
-        description: "How many recent messages to use as context",
+        get displayName() {
+            return tr("settings.contextMessages.displayName");
+        },
+        get description() {
+            return tr("settings.contextMessages.description");
+        },
         markers: [1, 2, 3, 4, 5, 6, 7, 8],
         default: 4,
         stickToMarkers: true
     },
     autoTranslate: {
         type: OptionType.BOOLEAN,
-        description: "Translate outgoing messages before sending. Adds latency to every send.",
+        get displayName() {
+            return tr("settings.autoTranslate.displayName");
+        },
+        get description() {
+            return tr("settings.autoTranslate.description");
+        },
         default: false
     }
 }, {

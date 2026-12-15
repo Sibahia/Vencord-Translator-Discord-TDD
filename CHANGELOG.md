@@ -8,6 +8,12 @@ All notable changes to this project are documented here. Format based on
 
 ### Added
 
+- Interface language setting (`uiLanguage`, Spanish by default, English optional) with a pure
+  `core/i18n.ts` dictionary covering settings, accessory, menus, toasts and localized errors.
+- Separate reading and writing language settings: `targetLanguage` translates incoming messages
+  (default Spanish) and `outgoingLanguage` translates sent messages (default English). The
+  stored per-message state now includes the target language, so changing the reading language
+  hides stale translations.
 - Windows installer in `SmartTranslate-Setup.zip` (`Install.cmd` + `install.ps1`): copies the
   bundled `dist/` to `%LOCALAPPDATA%\SmartTranslate`, downloads the official Vencord Installer
   CLI v1.5.2 and verifies its pinned SHA-256 before execution, patches Discord with a dev
@@ -23,6 +29,10 @@ All notable changes to this project are documented here. Format based on
 
 ### Fixed
 
+- Translation accessory text was invisible in themes where legacy `--text-normal` resolves to
+  the background colour. Styles now use current Discord theme tokens (`--text-default`,
+  `--text-muted`/`--text-subtle`, `--text-link`, `--text-danger`, `--status-*`, `--brand-500`)
+  with safe fallbacks, plus improved accessory spacing, subtle tint and original-text styling.
 - `Install.cmd` now works under Windows PowerShell 5.1 without `-PayloadDir`: the installer
   resolves its bundled `dist/` folder in the script body instead of relying on `$PSScriptRoot`
   in a `param()` default, which is empty on PowerShell 5.1. Added a Windows PowerShell 5.1

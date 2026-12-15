@@ -7,29 +7,34 @@ import type { Message } from "@vencord/discord-types";
 import { Parser, useEffect, useState } from "@webpack/common";
 
 import { messageContent } from "../core/context";
+import { userMessageFor } from "../core/errors";
+import { resolveLocale, t } from "../core/i18n";
+import { languageLabel } from "../core/languages";
+import { settings } from "../settings";
 
 import {
     cl,
     clearTranslation,
     getTranslationState,
     retryTranslation,
-    subscribeTranslations,
-    userMessageFor
+    subscribeTranslations
 } from "../utils";
 import { SmartTranslateIcon } from "./ChatBarButton";
 
 export function TranslationAccessory({ message }: { message: Message; }) {
     const [, bump] = useState(0);
     const [showOriginal, setShowOriginal] = useState(false);
+    const { uiLanguage, targetLanguage } = settings.use(["uiLanguage", "targetLanguage"]);
 
     useEffect(() => subscribeTranslations(() => bump(version => version + 1)), []);
 
-    const state = getTranslationState(message.id, messageContent(message));
+    const locale = resolveLocale(uiLanguage);
+    const state = getTranslationState(message.id, messageContent(message), targetLanguage);
     if (!state) return null;
 
     const dismiss = (
         <button className={cl("link-button")} onClick={() => clearTranslation(message.id)}>
-            Dismiss
+            {t(locale, "accessory.dismiss")}
         </button>
     );
 
@@ -37,7 +42,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
         return (
             <span className={cl("accessory")}>
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
-                Translating…
+                {t(locale, "accessory.translating")}
             </span>
         );
     }
@@ -46,12 +51,12 @@ export function TranslationAccessory({ message }: { message: Message; }) {
         return (
             <span className={cl("accessory", "accessory-error")}>
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
-                {userMessageFor(state.kind)}{" "}
+                {userMessageFor(state.kind, locale)}{" "}
                 <button
                     className={cl("link-button")}
                     onClick={() => void retryTranslation(message)}
                 >
-                    Retry
+                    {t(locale, "accessory.retry")}
                 </button>{" "}
                 {dismiss}
             </span>
@@ -59,27 +64,33 @@ export function TranslationAccessory({ message }: { message: Message; }) {
     }
 
     const { translation, sourceLanguage, missingPlaceholders } = state.value;
+    const source = sourceLanguage ? languageLabel(sourceLanguage, locale) : null;
+    const displaySource = source && locale === "es" ? source.toLocaleLowerCase(locale) : source;
 
     return (
         <span className={cl("accessory")}>
             <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
             {Parser.parse(translation)}
             <span className={cl("meta")}>
-                {sourceLanguage ? `translated from ${sourceLanguage}` : "translated"}
-                {" · "}
+                <span>
+                    {displaySource
+                        ? t(locale, "accessory.translatedFrom", { language: displaySource })
+                        : t(locale, "accessory.translated")}
+                </span>
+                <span aria-hidden="true">·</span>
                 <button
                     className={cl("link-button")}
                     onClick={() => setShowOriginal(previous => !previous)}
                 >
-                    {showOriginal ? "Hide original" : "Original"}
+                    {t(locale, showOriginal ? "accessory.hideOriginal" : "accessory.original")}
                 </button>
-                {" · "}
+                <span aria-hidden="true">·</span>
                 {dismiss}
             </span>
             {missingPlaceholders?.length
                 ? (
                     <span className={cl("warning")}>
-                        Some mentions or links could not be restored.
+                        {t(locale, "accessory.missingPlaceholders")}
                     </span>
                 )
                 : null}

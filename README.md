@@ -93,9 +93,12 @@ pnpm inject                                  # installs this build into Discord
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Must be HTTPS |
 | Model | `llama-3.3-70b-versatile` | Any chat model served by the endpoint |
 | API key | empty | Stored by Vencord in plain text on your machine |
+| Interface language | Spanish | Spanish or English for settings, menus, toasts and errors |
+| Translate incoming messages into | Spanish | Reading language for the accessory, menu and selection |
+| Translate my sent messages into | English | Outgoing language used before sending |
 | Include context | on | Recent channel messages used as tone context |
 | Context messages | 4 | 1–8 |
-| Auto-translate sent messages | off | Adds latency to every send |
+| Auto-translate sent messages | off | Uses the outgoing language; adds latency to every send |
 
 If the endpoint override is not one of the preset hosts, the settings show the exact host
 that will receive your API key. The API key is sent only to the configured endpoint; changing

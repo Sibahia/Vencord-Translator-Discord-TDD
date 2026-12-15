@@ -21,6 +21,7 @@ Verified facts that differ from older design notes:
 | Vencord requires pnpm 10 | `packageManager` is `pnpm@12.15.0`, Node >= 22 |
 | `onBeforeMessageSend(_, message)` gives a full `Message` | it gives a pre-send `MessageObject` with no `id`/`channel_id`; read the `channelId` argument and mutate `message.content` |
 | userplugins cannot ship a native helper | they can: the native build globs `src/userplugins/*/native.ts` and registers `pluginHelpers.SmartTranslate` |
+| text colours use `--text-normal` | current themes/Vencord use `--text-default`, `--text-muted`, `--text-subtle`, `--text-link` and `--status-*`; legacy tokens can equal the background |
 
 ## Drift procedure
 

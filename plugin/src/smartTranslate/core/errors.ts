@@ -3,6 +3,8 @@
  * Messages are user-facing and never contain prompts, message content or keys.
  */
 
+import { t, type Locale, type MessageKey } from "./i18n";
+
 export type TranslationErrorKind =
     | "missing-key"
     | "invalid-endpoint"
@@ -15,17 +17,17 @@ export type TranslationErrorKind =
     | "aborted"
     | "too-long";
 
-const USER_MESSAGES: Record<TranslationErrorKind, string> = {
-    "missing-key": "Add an API key in SmartTranslate settings.",
-    "invalid-endpoint": "The endpoint must be a valid https URL.",
-    unauthorized: "The endpoint rejected the API key.",
-    "rate-limit": "Rate limited by the translation endpoint. Try again shortly.",
-    server: "The translation endpoint failed. Try again later.",
-    network: "Could not reach the translation endpoint.",
-    timeout: "The translation request timed out.",
-    "bad-response": "The endpoint returned an unusable response.",
-    aborted: "The translation was cancelled.",
-    "too-long": "The message is too long to translate."
+const ERROR_KEYS: Record<TranslationErrorKind, MessageKey> = {
+    "missing-key": "error.missing-key",
+    "invalid-endpoint": "error.invalid-endpoint",
+    unauthorized: "error.unauthorized",
+    "rate-limit": "error.rate-limit",
+    server: "error.server",
+    network: "error.network",
+    timeout: "error.timeout",
+    "bad-response": "error.bad-response",
+    aborted: "error.aborted",
+    "too-long": "error.too-long"
 };
 
 const RETRYABLE: ReadonlySet<TranslationErrorKind> = new Set<TranslationErrorKind>([
@@ -47,7 +49,7 @@ export class TranslationError extends Error {
     readonly retryAfterMs?: number;
 
     constructor(kind: TranslationErrorKind, options: TranslationErrorOptions = {}) {
-        super(USER_MESSAGES[kind]);
+        super(t("en", ERROR_KEYS[kind]));
         this.name = "TranslationError";
         this.kind = kind;
         if (options.status !== undefined) this.status = options.status;
@@ -59,8 +61,8 @@ export class TranslationError extends Error {
     }
 }
 
-export function userMessageFor(kind: TranslationErrorKind): string {
-    return USER_MESSAGES[kind];
+export function userMessageFor(kind: TranslationErrorKind, locale: Locale = "en"): string {
+    return t(locale, ERROR_KEYS[kind]);
 }
 
 export function isTranslationError(error: unknown): error is TranslationError {

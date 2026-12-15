@@ -61,12 +61,30 @@ true only for the preset hosts (`api.groq.com`, `generativelanguage.googleapis.c
 an unknown host. It is a warning, not the security boundary: `native.ts` enforces the real
 rules.
 
+## Languages
+
+- `targetLanguage` is the reading/incoming target; `outgoingLanguage` is the writing target.
+  Use `targetLanguageFor(direction, settings)` instead of reading a setting directly.
+- `languageName(code)` is the canonical English name sent to the model. `languageLabel(code,
+  locale)` is only for UI labels. Never change prompt names when localizing.
+- The cache key already includes the target language. `core/store.ts` states carry
+  `targetLanguage` and `get(id, content, targetLanguage)` hides mismatched entries, so
+  changing the reading language invalidates visible translations.
+
+## i18n
+
+`core/i18n.ts` is pure: `SUPPORTED_LOCALES` (`es`, `en`), `resolveLocale(value)` (unknown
+values fall back to Spanish), `t(locale, key, vars)` with `{name}` interpolation, and
+`MESSAGE_KEYS`. Every key must exist in every locale. Spanish is the default interface
+language; English remains available in settings.
+
 ## Errors
 
-Kinds: `missing-key`, `unauthorized`, `rate-limit`, `server`, `network`, `timeout`,
-`bad-response`, `aborted`, `too-long`.
+Kinds: `missing-key`, `invalid-endpoint`, `unauthorized`, `rate-limit`, `server`, `network`,
+`timeout`, `bad-response`, `aborted`, `too-long`.
 
-User messages are short and actionable; logs contain only kind and status. Never include the
+`TranslationError.message` stays English for logs/tests; UI code calls `userMessageFor(kind,
+locale)` so toasts and the accessory follow the interface language. Never include the
 prompt, the message content or the API key.
 
 ## Efficiency guards
