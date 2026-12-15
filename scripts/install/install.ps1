@@ -30,7 +30,7 @@ Do not prompt before closing Discord or removing files.
 #>
 [CmdletBinding()]
 param(
-    [string]$PayloadDir = $PSScriptRoot,
+    [string]$PayloadDir = "",
     [string]$TargetDir = "",
     [string]$InstallerPath = "",
     [string]$Branch = "",
@@ -40,6 +40,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults, so resolve it here.
+if ([string]::IsNullOrWhiteSpace($PayloadDir)) {
+    $PayloadDir = $PSScriptRoot
+}
 
 $script:CliVersion = "v1.5.2"
 $script:CliSha256 = "cec1ec06df7a90604c8d89fc32cdd6b4aa5fc9e81890bfea14fbc2d03e071556"

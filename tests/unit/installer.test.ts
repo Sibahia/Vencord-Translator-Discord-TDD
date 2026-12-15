@@ -72,9 +72,9 @@ function makeFakeCli(): string {
     return path;
 }
 
-function runPwsh(args: string[], env: Record<string, string> = {}): Promise<RunResult> {
+function runPowerShell(exe: string, args: string[], env: Record<string, string> = {}): Promise<RunResult> {
     return new Promise((resolvePromise, reject) => {
-        const child = spawn("pwsh", ["-NoProfile", "-NonInteractive", ...args], {
+        const child = spawn(exe, ["-NoProfile", "-NonInteractive", ...args], {
             env: {
                 ...process.env,
                 SMARTTRANSLATE_SKIP_DISCORD: "1",
@@ -90,8 +90,18 @@ function runPwsh(args: string[], env: Record<string, string> = {}): Promise<RunR
     });
 }
 
+function runPwsh(args: string[], env: Record<string, string> = {}): Promise<RunResult> {
+    return runPowerShell("pwsh", args, env);
+}
+
 function runInstaller(args: string[], env: Record<string, string> = {}): Promise<RunResult> {
     return runPwsh(["-File", installerScript, ...args], env);
+}
+
+function makeSetupDir(includePatcher = true): string {
+    const dir = makePayload(includePatcher);
+    writeFileSync(join(dir, "install.ps1"), readFileSync(installerScript));
+    return dir;
 }
 
 function quotePs(value: string): string {
@@ -215,6 +225,39 @@ describe("windows installer", () => {
         expect(result.stdout).toContain(target);
         expect(result.stdout.toLowerCase()).toContain("dry run");
     }, 20_000);
+
+    it("resolves the default payload next to install.ps1", async () => {
+        const setup = makeSetupDir();
+        const target = join(makeTempDir(), "SmartTranslate");
+
+        const result = await runPwsh([
+            "-File", join(setup, "install.ps1"),
+            "-DryRun",
+            "-TargetDir", target,
+            "-Force"
+        ]);
+
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        expect(result.stdout).toContain(join(setup, "dist"));
+        expect(result.stdout.toLowerCase()).toContain("dry run");
+    }, 20_000);
+
+    it.skipIf(process.platform !== "win32")("resolves the default payload under Windows PowerShell 5.1", async () => {
+        const setup = makeSetupDir();
+        const target = join(makeTempDir(), "SmartTranslate");
+
+        const result = await runPowerShell("powershell.exe", [
+            "-ExecutionPolicy", "Bypass",
+            "-File", join(setup, "install.ps1"),
+            "-DryRun",
+            "-TargetDir", target,
+            "-Force"
+        ]);
+
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        expect(result.stdout).toContain(join(setup, "dist"));
+        expect(result.stdout.toLowerCase()).toContain("dry run");
+    }, 30_000);
 
     it("downloads the CLI helper and rejects a checksum mismatch", async () => {
         const body = Buffer.from("fake vencord installer cli");
