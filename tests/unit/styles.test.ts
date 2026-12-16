@@ -72,27 +72,54 @@ describe("plugin stylesheet", () => {
         expect(accessory).toMatch(/aria-hidden="true">\{flag\}</);
     });
 
-    it("scopes the rainbow aura to SmartTranslate's chat bar button", () => {
-        expect(css).not.toMatch(/buttonContainer_|expression-picker-chat-input-button/);
+    it("scopes the layered rainbow aura to SmartTranslate's chat bar button", () => {
+        expect(css).not.toMatch(/buttonContainer_|expression-picker-chat-input-button|_F7qvhY/);
 
         const container = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(container).toMatch(/position:\s*relative;/);
+        expect(container).toMatch(/overflow:\s*visible;/);
         expect(container).not.toContain("filter:");
 
         const aura = /\.vc-chatbar-button:has\(\.vc-st-icon\)::before\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
         expect(aura).toMatch(/position:\s*absolute;/);
-        expect(aura).toMatch(/inset:\s*0;/);
-        expect(aura).toMatch(/z-index:\s*1;/);
+        expect(aura).toMatch(/inset:\s*-3px;/);
+        expect(aura).toMatch(/z-index:\s*-1;/);
         expect(aura).toMatch(/pointer-events:\s*none;/);
-        expect(aura).toMatch(/mix-blend-mode:\s*screen;/);
-        expect(aura).toMatch(/filter:\s*blur\(3px\);/);
-        expect(css).toMatch(/conic-gradient\(\s*from var\(--vc-st-aura-angle\),\s*#ff0000,\s*#ffff00,\s*#00ff00,\s*#00ffff,\s*#0000ff,\s*#ff00ff,\s*#ff0000\s*\)/s);
+        expect(aura).toMatch(/filter:\s*blur\(12px\);/);
+        expect(css).toMatch(/conic-gradient\(\s*from var\(--vc-st-aura-angle\),\s*#58f2e8,\s*#57f287,\s*#9b59b6,\s*#eb459e,\s*#5865f2,\s*#58f2e8\s*\)/s);
+
+        const surface = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s*>\s*:first-child\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(surface).toMatch(/position:\s*relative;/);
+        expect(surface).toMatch(/z-index:\s*1;/);
+        expect(surface).toMatch(/overflow:\s*hidden;/);
+        expect(surface).toMatch(/border-radius:\s*8px;/);
+        expect(css).toMatch(/>\s*:first-child:hover\s*\{[^}]*background:\s*rgba\(255,\s*255,\s*255,\s*0\.08\);/s);
+
+        const spotlight = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s*>\s*:first-child::after\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(spotlight).toMatch(/z-index:\s*2;/);
+        expect(spotlight).toMatch(/pointer-events:\s*none;/);
+        expect(css).toMatch(/radial-gradient\(\s*circle 80px at var\(--vc-st-mouse-x, 50%\) var\(--vc-st-mouse-y, 50%\),\s*rgba\(255, 255, 255, 0\.45\),\s*transparent 80%\s*\)/s);
 
         const icon = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s+\.vc-st-icon\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
-        expect(icon).toMatch(/z-index:\s*2;/);
+        expect(icon).toMatch(/z-index:\s*3;/);
         expect(icon).toMatch(/color:\s*#ffffff;/);
         expect(icon).toMatch(/filter:\s*drop-shadow\(0 1px 3px rgba\(0, 0, 0, 0\.6\)\);/);
 
-        expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*animation:\s*none;/s);
+        const reduced = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+        expect(reduced).toMatch(/animation:\s*none;/);
+        expect(reduced).toMatch(/transition:\s*none;/);
+    });
+
+    it("tracks the pointer for the chat button spotlight without re-rendering", () => {
+        const button = readFileSync(
+            join(import.meta.dirname, "..", "..", "plugin", "src", "smartTranslate", "ui", "ChatBarButton.tsx"),
+            "utf8"
+        );
+        expect(button).toContain("buttonProps={{");
+        expect(button).toContain("onMouseMove");
+        expect(button).toContain('setProperty("--vc-st-mouse-x"');
+        expect(button).toContain('setProperty("--vc-st-mouse-y"');
+        expect(button).not.toMatch(/_F7qvhY|expressiveWrapper/);
     });
 
     it("keeps accessory links readable in every theme", () => {

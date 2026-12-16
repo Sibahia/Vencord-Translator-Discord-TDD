@@ -118,40 +118,75 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    overflow: visible;
+    border-radius: 8px;
     isolation: isolate;
 }
 
-/* Aura above the button background and below the icon; the container is never blurred. */
+/* Layer 1: outer rotating neon-pastel aura behind the button. */
 .vc-chatbar-button:has(.vc-st-icon)::before {
     content: "";
     position: absolute;
-    inset: 0;
-    z-index: 1;
+    inset: -3px;
+    z-index: -1;
     border-radius: 10px;
     background: conic-gradient(
         from var(--vc-st-aura-angle),
-        #ff0000,
-        #ffff00,
-        #00ff00,
-        #00ffff,
-        #0000ff,
-        #ff00ff,
-        #ff0000
+        #58f2e8,
+        #57f287,
+        #9b59b6,
+        #eb459e,
+        #5865f2,
+        #58f2e8
     );
-    mix-blend-mode: screen;
-    filter: blur(3px);
+    filter: blur(12px);
     opacity: 0.35;
     pointer-events: none;
 }
 
 .vc-chatbar-button:has(.vc-st-icon):has(.vc-st-auto-translate)::before {
-    opacity: 0.8;
+    opacity: 0.85;
     animation: vc-st-aura 4s linear infinite;
 }
 
+/* Layer 2: base surface; keeps the outer aura from staining the interior. */
+.vc-chatbar-button:has(.vc-st-icon) > :first-child {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 8px;
+    background: transparent;
+}
+
+.vc-chatbar-button:has(.vc-st-icon) > :first-child:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Layer 3: hover spotlight that follows the cursor via --vc-st-mouse-* variables. */
+.vc-chatbar-button:has(.vc-st-icon) > :first-child::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    background: radial-gradient(
+        circle 80px at var(--vc-st-mouse-x, 50%) var(--vc-st-mouse-y, 50%),
+        rgba(255, 255, 255, 0.45),
+        transparent 80%
+    );
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+}
+
+.vc-chatbar-button:has(.vc-st-icon) > :first-child:hover::after {
+    opacity: 1;
+}
+
+/* Layer 4: crisp white icon above every layer. */
 .vc-chatbar-button:has(.vc-st-icon) .vc-st-icon {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     color: #ffffff;
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
@@ -166,5 +201,9 @@
     .vc-chatbar-button:has(.vc-st-icon)::before,
     .vc-chatbar-button:has(.vc-st-icon):has(.vc-st-auto-translate)::before {
         animation: none;
+    }
+
+    .vc-chatbar-button:has(.vc-st-icon) > :first-child::after {
+        transition: none;
     }
 }

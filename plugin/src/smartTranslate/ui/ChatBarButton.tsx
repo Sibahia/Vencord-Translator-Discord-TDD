@@ -54,6 +54,17 @@ export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }
                     });
                 }
             }}
+            buttonProps={{
+                onMouseMove: event => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    event.currentTarget.style.setProperty("--vc-st-mouse-x", `${event.clientX - rect.left}px`);
+                    event.currentTarget.style.setProperty("--vc-st-mouse-y", `${event.clientY - rect.top}px`);
+                },
+                onMouseLeave: event => {
+                    event.currentTarget.style.setProperty("--vc-st-mouse-x", "50%");
+                    event.currentTarget.style.setProperty("--vc-st-mouse-y", "50%");
+                }
+            }}
         >
             <SmartTranslateIcon className={cl({ "auto-translate": autoTranslate })} />
         </ChatBarButton>
