@@ -106,10 +106,6 @@
     color: currentColor;
 }
 
-.vc-st-auto-translate {
-    color: var(--status-positive, var(--green-360, #248046));
-}
-
 @property --vc-st-aura-angle {
     syntax: "<angle>";
     inherits: false;
@@ -119,29 +115,45 @@
 /* Scoped to our own icon so other plugins' chat bar buttons stay untouched. */
 .vc-chatbar-button:has(.vc-st-icon) {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     isolation: isolate;
-    border-radius: 10px;
 }
 
+/* Aura above the button background and below the icon; the container is never blurred. */
 .vc-chatbar-button:has(.vc-st-icon)::before {
     content: "";
     position: absolute;
-    inset: -3px;
-    z-index: -1;
-    border-radius: inherit;
+    inset: 0;
+    z-index: 1;
+    border-radius: 10px;
     background: conic-gradient(
         from var(--vc-st-aura-angle),
-        #ff5f6d,
-        #ffc371,
-        #47e891,
-        #3ec6ff,
-        #a78bfa,
-        #ff5f6d
+        #ff0000,
+        #ffff00,
+        #00ff00,
+        #00ffff,
+        #0000ff,
+        #ff00ff,
+        #ff0000
     );
-    filter: blur(6px);
-    opacity: 0.75;
-    animation: vc-st-aura 4s linear infinite;
+    mix-blend-mode: screen;
+    filter: blur(3px);
+    opacity: 0.35;
     pointer-events: none;
+}
+
+.vc-chatbar-button:has(.vc-st-icon):has(.vc-st-auto-translate)::before {
+    opacity: 0.8;
+    animation: vc-st-aura 4s linear infinite;
+}
+
+.vc-chatbar-button:has(.vc-st-icon) .vc-st-icon {
+    position: relative;
+    z-index: 2;
+    color: #ffffff;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 
 @keyframes vc-st-aura {
@@ -151,7 +163,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .vc-chatbar-button:has(.vc-st-icon)::before {
+    .vc-chatbar-button:has(.vc-st-icon)::before,
+    .vc-chatbar-button:has(.vc-st-icon):has(.vc-st-auto-translate)::before {
         animation: none;
     }
 }

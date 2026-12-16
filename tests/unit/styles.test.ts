@@ -73,9 +73,26 @@ describe("plugin stylesheet", () => {
     });
 
     it("scopes the rainbow aura to SmartTranslate's chat bar button", () => {
-        expect(css).toMatch(/\.vc-chatbar-button:has\(\.vc-st-icon\)::before\s*\{[^}]*background:\s*conic-gradient\(/s);
-        expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.vc-chatbar-button:has\(\.vc-st-icon\)::before\s*\{[^}]*animation:\s*none;/s);
         expect(css).not.toMatch(/buttonContainer_|expression-picker-chat-input-button/);
+
+        const container = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(container).not.toContain("filter:");
+
+        const aura = /\.vc-chatbar-button:has\(\.vc-st-icon\)::before\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(aura).toMatch(/position:\s*absolute;/);
+        expect(aura).toMatch(/inset:\s*0;/);
+        expect(aura).toMatch(/z-index:\s*1;/);
+        expect(aura).toMatch(/pointer-events:\s*none;/);
+        expect(aura).toMatch(/mix-blend-mode:\s*screen;/);
+        expect(aura).toMatch(/filter:\s*blur\(3px\);/);
+        expect(css).toMatch(/conic-gradient\(\s*from var\(--vc-st-aura-angle\),\s*#ff0000,\s*#ffff00,\s*#00ff00,\s*#00ffff,\s*#0000ff,\s*#ff00ff,\s*#ff0000\s*\)/s);
+
+        const icon = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s+\.vc-st-icon\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(icon).toMatch(/z-index:\s*2;/);
+        expect(icon).toMatch(/color:\s*#ffffff;/);
+        expect(icon).toMatch(/filter:\s*drop-shadow\(0 1px 3px rgba\(0, 0, 0, 0\.6\)\);/);
+
+        expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*animation:\s*none;/s);
     });
 
     it("keeps accessory links readable in every theme", () => {
