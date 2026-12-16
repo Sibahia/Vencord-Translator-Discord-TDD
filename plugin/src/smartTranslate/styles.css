@@ -15,7 +15,6 @@
     margin-top: 6px;
     padding: 6px 10px;
     border: 1px solid var(--border-subtle, var(--background-modifier-accent, transparent));
-    border-left: 2px solid var(--brand-500, var(--brand-experiment, #5865f2));
     border-radius: 8px;
     background: var(--background-base-low, var(--background-secondary, transparent));
     color: var(--text-default, currentColor);
@@ -66,17 +65,18 @@
     color: var(--text-muted, var(--text-subtle, currentColor));
 }
 
-/* Actions: same quiet outline as Discord's secondary buttons. */
+/* Actions: same quiet outline as Discord's secondary buttons, filled from rest. */
 .vc-st-badge-interactive {
     border-color: var(--border-subtle, var(--background-modifier-accent, transparent));
+    background: var(--button-secondary-background, var(--background-modifier-hover, rgba(255, 255, 255, 0.08)));
     color: var(--interactive-active, var(--text-default, currentColor));
     cursor: pointer;
-    transition: background-color 0.1s ease, border-color 0.1s ease;
+    transition: background-color 0.15s ease;
 }
 
 .vc-st-badge-interactive:hover,
 .vc-st-badge-interactive:focus-visible {
-    background: var(--button-secondary-background-hover, var(--background-modifier-hover, rgba(255, 255, 255, 0.08)));
+    background: var(--button-secondary-background-hover, rgba(255, 255, 255, 0.14));
     color: var(--interactive-active, var(--text-default, currentColor));
 }
 

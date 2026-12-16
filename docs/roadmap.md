@@ -36,19 +36,21 @@ Decisiones tomadas (2026-12-16):
 ### 6.1 — Superficie de la tarjeta
 
 - Aceptación: `.vc-st-accessory` usa solo tokens semánticos (`--background-base-low`,
-  `--border-subtle`, `--text-default`) con `border-radius: 8px` y acento izquierdo
-  `--brand-500`; sin tintes azulados fijos.
+  `--border-subtle`, `--text-default`) con `border: 1px solid var(--border-subtle)` y
+  `border-radius: 8px`; sin acento lateral ni tintes azulados fijos.
 - Evidencia (2026-12-16): `styles.css`, tests
   `renders the translation card with native Discord surfaces` y
   `keeps the accessory free of hardcoded indigo tints`, `pnpm verify` verde. Se sustituyó
-  el radio asimétrico `4px 8px 8px 4px` por `8px` a petición del rediseño.
+  el radio asimétrico `4px 8px 8px 4px` y la barra `--brand-500` por un borde neutro
+  uniforme en los cuatro lados.
 
 ### 6.2 — Acciones de la tarjeta
 
 - Aceptación: "original", "descartar" y "reintentar" comparten métricas (padding,
-  `font-size`, radio), borde `--border-subtle`, texto `--interactive-active` y hover
-  `--button-secondary-background-hover`; la etiqueta de idioma usa
-  `--background-tertiary` con `--text-muted`.
+  `font-size`, radio) y estilo: fondo `--button-secondary-background` desde reposo,
+  borde `--border-subtle`, texto `--interactive-active`, hover
+  `--button-secondary-background-hover` con `transition: background-color 0.15s ease`;
+  la etiqueta de idioma usa `--background-tertiary` con `--text-muted`.
 - Evidencia (2026-12-16): `.vc-st-badge` / `-muted` / `-interactive` en `styles.css`,
   `ui/TranslationAccessory.tsx` (reintentar pasó de `link-button` a badge),
   test `styles accessory actions as quiet native buttons`, `pnpm verify` verde.

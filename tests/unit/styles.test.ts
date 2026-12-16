@@ -24,8 +24,6 @@ const ALLOWED_THEME_TOKENS = new Set([
     "--status-warning",
     "--status-positive",
     "--green-360",
-    "--brand-500",
-    "--brand-experiment",
     "--interactive-normal",
     "--interactive-hover",
     "--interactive-active",
@@ -35,6 +33,7 @@ const ALLOWED_THEME_TOKENS = new Set([
     "--background-modifier-accent",
     "--background-modifier-hover",
     "--border-subtle",
+    "--button-secondary-background",
     "--button-secondary-background-hover"
 ]);
 
@@ -59,9 +58,10 @@ describe("plugin stylesheet", () => {
         const card = /\.vc-st-accessory\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
         expect(card).toMatch(/background:\s*var\(--background-base-low,\s*var\(--background-secondary,\s*transparent\)\);/);
         expect(card).toMatch(/border:\s*1px solid var\(--border-subtle,\s*var\(--background-modifier-accent,\s*transparent\)\);/);
-        expect(card).toMatch(/border-left:\s*2px solid var\(--brand-500,\s*var\(--brand-experiment,\s*#5865f2\)\);/);
         expect(card).toMatch(/border-radius:\s*8px;/);
         expect(card).toMatch(/color:\s*var\(--text-default,\s*currentColor\);/);
+        // Fully neutral: no coloured accent bar on the left edge.
+        expect(card).not.toContain("border-left");
         // No fixed bluish/indigo fill: the card is pure theme surface.
         expect(card).not.toContain("color-mix(");
         expect(card).not.toContain("rgba(");
@@ -83,10 +83,12 @@ describe("plugin stylesheet", () => {
 
         const interactive = /\.vc-st-badge-interactive\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
         expect(interactive).toMatch(/border-color:\s*var\(--border-subtle,/);
+        expect(interactive).toMatch(/background:\s*var\(--button-secondary-background,\s*var\(--background-modifier-hover,\s*rgba\(255, 255, 255, 0\.08\)\)\);/);
         expect(interactive).toMatch(/color:\s*var\(--interactive-active,\s*var\(--text-default,\s*currentColor\)\);/);
         expect(interactive).toMatch(/cursor:\s*pointer;/);
+        expect(interactive).toMatch(/transition:\s*background-color 0\.15s ease;/);
         expect(css).toMatch(
-            /\.vc-st-badge-interactive:hover,\s*\.vc-st-badge-interactive:focus-visible\s*\{[^}]*background:\s*var\(--button-secondary-background-hover,\s*var\(--background-modifier-hover,/s
+            /\.vc-st-badge-interactive:hover,\s*\.vc-st-badge-interactive:focus-visible\s*\{[^}]*background:\s*var\(--button-secondary-background-hover,\s*rgba\(255, 255, 255, 0\.14\)\);/s
         );
 
         const accessory = readFileSync(
