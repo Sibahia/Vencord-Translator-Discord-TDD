@@ -59,8 +59,12 @@ Decisiones tomadas (2026-12-16):
 
 - Aceptación: solo los botones de SmartTranslate (`.vc-chatbar-button:has(.vc-st-icon)`)
   muestran el aura; respeta `prefers-reduced-motion`; sin clases hash de Discord.
-- Evidencia (2026-12-16): aura con `@property --vc-st-aura-angle` en `styles.css`,
-  test en `tests/unit/styles.test.ts` (incluye "sin clases hash"), `pnpm verify` verde.
+- Evidencia (2026-12-16): réplica propia en 4 capas en `styles.css` (aura exterior con
+  `@property --vc-st-aura-angle`, superficie con hover translúcido, foco radial que sigue
+  al cursor con variables CSS, icono blanco encima) y seguimiento del puntero en
+  `ui/ChatBarButton.tsx`; tests en `tests/unit/styles.test.ts` (incluye "sin clases
+  hash"), `pnpm verify` verde. Se descartó usar el botón `expressive` interno de Discord
+  por fragilidad entre builds.
 
 ### 7 — Credenciales por proveedor
 
