@@ -26,7 +26,10 @@ const ALLOWED_THEME_TOKENS = new Set([
     "--status-positive",
     "--green-360",
     "--brand-500",
-    "--brand-experiment"
+    "--brand-experiment",
+    "--interactive-normal",
+    "--interactive-hover",
+    "--interactive-active"
 ]);
 
 describe("plugin stylesheet", () => {
@@ -109,8 +112,10 @@ describe("plugin stylesheet", () => {
 
         const icon = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s+\.vc-st-icon\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
         expect(icon).toMatch(/z-index:\s*3;/);
-        expect(icon).toMatch(/color:\s*#ffffff;/);
+        expect(icon).toMatch(/color:\s*var\(--interactive-normal,\s*#949ba4\);/);
         expect(icon).toMatch(/filter:\s*drop-shadow\(0 1px 2px rgba\(0, 0, 0, 0\.8\)\);/);
+        expect(css).toMatch(/\.vc-chatbar-button:has\(\.vc-st-icon\):hover\s+\.vc-st-icon\s*\{[^}]*color:\s*var\(--interactive-hover,\s*#dbdee1\);/s);
+        expect(css).toMatch(/\.vc-chatbar-button:has\(\.vc-st-icon\)\s+\.vc-st-icon\.vc-st-auto-translate\s*\{[^}]*color:\s*var\(--interactive-active,\s*#ffffff\);/s);
 
         const sparkle = /\.vc-st-sparkle\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
         expect(sparkle).toMatch(/position:\s*absolute;/);
@@ -138,6 +143,7 @@ describe("plugin stylesheet", () => {
         expect(button).toMatch(/cl\("sparkle",\s*"sparkle-1"\)/);
         expect(button).toMatch(/cl\("sparkle",\s*"sparkle-2"\)/);
         expect(button).toMatch(/cl\("sparkle",\s*"sparkle-3"\)/);
+        expect(button).toContain('fill="currentColor"');
         // Overriding onMouseLeave would break Vencord's Tooltip hide handler and stick the tooltip.
         expect(button).not.toMatch(/onMouseLeave\s*:/);
         expect(button).not.toMatch(/_F7qvhY|expressiveWrapper/);
