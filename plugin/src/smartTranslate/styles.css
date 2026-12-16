@@ -123,13 +123,17 @@
     isolation: isolate;
 }
 
-/* Layer 1: outer rotating neon-pastel aura behind the button. */
+/* Layer 1: outer rotating neon-pastel aura centered behind the icon; off by default. */
 .vc-chatbar-button:has(.vc-st-icon)::before {
     content: "";
     position: absolute;
-    inset: -3px;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
     z-index: -1;
-    border-radius: 10px;
+    transform: translate(-50%, -50%);
+    border-radius: 8px;
     background: conic-gradient(
         from var(--vc-st-aura-angle),
         #58f2e8,
@@ -139,9 +143,13 @@
         #5865f2,
         #58f2e8
     );
-    filter: blur(12px);
-    opacity: 0.35;
+    filter: blur(8px);
+    opacity: 0;
     pointer-events: none;
+}
+
+.vc-chatbar-button:has(.vc-st-icon):hover::before {
+    opacity: 0.2;
 }
 
 .vc-chatbar-button:has(.vc-st-icon):has(.vc-st-auto-translate)::before {
@@ -158,20 +166,21 @@
     background: transparent;
 }
 
-.vc-chatbar-button:has(.vc-st-icon) > :first-child:hover {
-    background: rgba(255, 255, 255, 0.08);
+.vc-chatbar-button:has(.vc-st-icon) > :first-child:hover,
+.vc-chatbar-button:has(.vc-st-icon) > :first-child:active {
+    background: rgba(255, 255, 255, 0.06);
 }
 
-/* Layer 3: hover spotlight that follows the cursor via --vc-st-mouse-* variables. */
+/* Layer 3: subtle hover spotlight below the icon, follows --vc-st-mouse-* variables. */
 .vc-chatbar-button:has(.vc-st-icon) > :first-child::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: 1;
     border-radius: inherit;
     background: radial-gradient(
         circle 80px at var(--vc-st-mouse-x, 50%) var(--vc-st-mouse-y, 50%),
-        rgba(255, 255, 255, 0.45),
+        rgba(255, 255, 255, 0.15),
         transparent 80%
     );
     opacity: 0;
@@ -188,7 +197,7 @@
     position: relative;
     z-index: 3;
     color: #ffffff;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
 }
 
 @keyframes vc-st-aura {
