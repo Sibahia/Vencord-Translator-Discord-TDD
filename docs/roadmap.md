@@ -14,6 +14,10 @@ Decisiones tomadas (2026-12-16):
 - Límites: contador local diario + ventana de contexto/máx. salida del modelo, más
   cuota de cabeceras si el proveedor la expone; no se promete cuota diaria del proveedor.
 
+Bloque visual (6.1, 6.2, 6.3, 6.4 y 4): **cerrado** en el PR #15 (`feat/ui-polish`),
+probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. Los ítems 7, 1a, 1b,
+1c, 3, 2 y 5 siguen pendientes en el orden de la tabla.
+
 ## Estado
 
 | # | Ítem | Estado | Depende de |
