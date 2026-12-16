@@ -53,7 +53,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
                 {userMessageFor(state.kind, locale)}{" "}
                 <button
-                    className={cl("link-button")}
+                    className={cl("badge", "badge-interactive")}
                     onClick={() => void retryTranslation(message)}
                 >
                     {t(locale, "accessory.retry")}

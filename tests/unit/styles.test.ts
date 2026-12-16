@@ -19,7 +19,6 @@ const ALLOWED_THEME_TOKENS = new Set([
     "--text-default",
     "--text-muted",
     "--text-subtle",
-    "--text-link",
     "--text-danger",
     "--status-danger",
     "--status-warning",
@@ -29,7 +28,14 @@ const ALLOWED_THEME_TOKENS = new Set([
     "--brand-experiment",
     "--interactive-normal",
     "--interactive-hover",
-    "--interactive-active"
+    "--interactive-active",
+    "--background-base-low",
+    "--background-secondary",
+    "--background-tertiary",
+    "--background-modifier-accent",
+    "--background-modifier-hover",
+    "--border-subtle",
+    "--button-secondary-background-hover"
 ]);
 
 describe("plugin stylesheet", () => {
@@ -49,13 +55,39 @@ describe("plugin stylesheet", () => {
         expect(css).toMatch(/\.vc-st-accessory\s*\{[^}]*color:\s*var\(--text-default,\s*currentColor\)/s);
     });
 
-    it("rounds the accessory corners asymmetrically", () => {
-        expect(css).toMatch(/\.vc-st-accessory\s*\{[^}]*border-radius:\s*4px 8px 8px 4px;/s);
+    it("renders the translation card with native Discord surfaces", () => {
+        const card = /\.vc-st-accessory\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(card).toMatch(/background:\s*var\(--background-base-low,\s*var\(--background-secondary,\s*transparent\)\);/);
+        expect(card).toMatch(/border:\s*1px solid var\(--border-subtle,\s*var\(--background-modifier-accent,\s*transparent\)\);/);
+        expect(card).toMatch(/border-left:\s*2px solid var\(--brand-500,\s*var\(--brand-experiment,\s*#5865f2\)\);/);
+        expect(card).toMatch(/border-radius:\s*8px;/);
+        expect(card).toMatch(/color:\s*var\(--text-default,\s*currentColor\);/);
+        // No fixed bluish/indigo fill: the card is pure theme surface.
+        expect(card).not.toContain("color-mix(");
+        expect(card).not.toContain("rgba(");
+
+        const icon = /\.vc-st-accessory-icon\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(icon).toMatch(/color:\s*var\(--interactive-normal,\s*#949ba4\);/);
     });
 
-    it("styles accessory actions as soft badges", () => {
-        expect(css).toMatch(/\.vc-st-badge\s*\{[^}]*border-radius:\s*999px;[^}]*background:\s*color-mix\(/s);
-        expect(css).toMatch(/\.vc-st-badge-interactive\s*\{[^}]*cursor:\s*pointer;/s);
+    it("styles accessory actions as quiet native buttons", () => {
+        const badge = /\.vc-st-badge\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(badge).toMatch(/padding:\s*1px 8px;/);
+        expect(badge).toMatch(/border-radius:\s*999px;/);
+        expect(badge).toMatch(/font-size:\s*0\.75rem;/);
+        expect(badge).toMatch(/background:\s*transparent;/);
+
+        const muted = /\.vc-st-badge-muted\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(muted).toMatch(/background:\s*var\(--background-tertiary,\s*var\(--background-modifier-accent,\s*transparent\)\);/);
+        expect(muted).toMatch(/color:\s*var\(--text-muted,\s*var\(--text-subtle,\s*currentColor\)\);/);
+
+        const interactive = /\.vc-st-badge-interactive\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(interactive).toMatch(/border-color:\s*var\(--border-subtle,/);
+        expect(interactive).toMatch(/color:\s*var\(--interactive-active,\s*var\(--text-default,\s*currentColor\)\);/);
+        expect(interactive).toMatch(/cursor:\s*pointer;/);
+        expect(css).toMatch(
+            /\.vc-st-badge-interactive:hover,\s*\.vc-st-badge-interactive:focus-visible\s*\{[^}]*background:\s*var\(--button-secondary-background-hover,\s*var\(--background-modifier-hover,/s
+        );
 
         const accessory = readFileSync(
             join(import.meta.dirname, "..", "..", "plugin", "src", "smartTranslate", "ui", "TranslationAccessory.tsx"),
@@ -64,6 +96,9 @@ describe("plugin stylesheet", () => {
         expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\} onClick=\{\(\) => clearTranslation/);
         expect(accessory).toMatch(/cl\("badge",\s*"badge-muted"\)/);
         expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => setShowOriginal/);
+        // Retry must share the exact same button treatment as Original and Dismiss.
+        expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => void retryTranslation/);
+        expect(accessory).not.toContain("link-button");
     });
 
     it("shows the source language flag in the accessory", () => {
@@ -149,7 +184,10 @@ describe("plugin stylesheet", () => {
         expect(button).not.toMatch(/_F7qvhY|expressiveWrapper/);
     });
 
-    it("keeps accessory links readable in every theme", () => {
-        expect(css).toMatch(/\.vc-st-link-button\s*\{[^}]*color:\s*var\(--text-link,\s*var\(--brand-500,/s);
+    it("keeps the accessory free of hardcoded indigo tints", () => {
+        const card = /\.vc-st-accessory\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(card).not.toMatch(/rgba\(88,\s*101,\s*242/);
+        expect(css).not.toMatch(/\.vc-st-badge[^{]*\{[^}]*color-mix\(/s);
+        expect(css).not.toContain(".vc-st-link-button");
     });
 });

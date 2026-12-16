@@ -18,8 +18,8 @@ Decisiones tomadas (2026-12-16):
 
 | # | Ítem | Estado | Depende de |
 | --- | --- | --- | --- |
-| 6.1 | `.vc-st-accessory` con `border-radius: 4px 8px 8px 4px` | Hecho | — |
-| 6.2 | Badges soft en "original", "descartar", "traducido en" | Hecho | — |
+| 6.1 | `.vc-st-accessory` con superficie y borde nativos de Discord (`8px`) | Hecho | — |
+| 6.2 | Botones "original", "descartar" y "reintentar" uniformes y neutros | Hecho | — |
 | 6.4 | Bandera del idioma traducido | Hecho | — |
 | 6.3 | Aura rainbow en el botón del chat | Hecho | — |
 | 7 | API key, modelo y endpoint por proveedor + migración | Pendiente | — |
@@ -33,20 +33,25 @@ Decisiones tomadas (2026-12-16):
 
 ## Detalle
 
-### 6.1 — Radio del accesorio
+### 6.1 — Superficie de la tarjeta
 
-- Aceptación: `.vc-st-accessory` declara `border-radius: 4px 8px 8px 4px` y el test de
-  estilos lo verifica.
-- Evidencia (2026-12-16): `styles.css:16`, `tests/unit/styles.test.ts`
-  (`rounds the accessory corners asymmetrically`), `pnpm verify` verde.
+- Aceptación: `.vc-st-accessory` usa solo tokens semánticos (`--background-base-low`,
+  `--border-subtle`, `--text-default`) con `border-radius: 8px` y acento izquierdo
+  `--brand-500`; sin tintes azulados fijos.
+- Evidencia (2026-12-16): `styles.css`, tests
+  `renders the translation card with native Discord surfaces` y
+  `keeps the accessory free of hardcoded indigo tints`, `pnpm verify` verde. Se sustituyó
+  el radio asimétrico `4px 8px 8px 4px` por `8px` a petición del rediseño.
 
-### 6.2 — Badges soft
+### 6.2 — Acciones de la tarjeta
 
-- Aceptación: "original", "descartar" y "traducido en" se renderizan como badges con
-  fondo suave y borde redondeado, legibles en temas claros y oscuros.
+- Aceptación: "original", "descartar" y "reintentar" comparten métricas (padding,
+  `font-size`, radio), borde `--border-subtle`, texto `--interactive-active` y hover
+  `--button-secondary-background-hover`; la etiqueta de idioma usa
+  `--background-tertiary` con `--text-muted`.
 - Evidencia (2026-12-16): `.vc-st-badge` / `-muted` / `-interactive` en `styles.css`,
-  `ui/TranslationAccessory.tsx`, test `styles accessory actions as soft badges`,
-  `pnpm verify` verde.
+  `ui/TranslationAccessory.tsx` (reintentar pasó de `link-button` a badge),
+  test `styles accessory actions as quiet native buttons`, `pnpm verify` verde.
 
 ### 6.4 — Bandera del idioma
 
