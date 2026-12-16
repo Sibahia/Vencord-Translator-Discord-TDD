@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+
+- Language flag next to the source language in the translation accessory.
+- `authors` attribution resolves the plugin author's Discord avatar.
+
+### Changed
+
+- Translation accessory is now a neutral card built only from Discord semantic tokens
+  (`--background-base-low`, `--border-subtle`, `--text-default`): uniform 8px border with no
+  coloured accent bar, language label on `--background-tertiary`/`--text-muted`, and Original,
+  Dismiss and Retry sharing one filled secondary-button style with a 0.15s hover transition.
+- Chat bar button rebuilt as a self-contained layered effect: compact rotating pastel aura,
+  subtle cursor spotlight and hover sparkles. It only lights up while auto-translation is on and
+  keeps the icon on `--interactive-normal`/`--interactive-hover`/`--interactive-active`, like
+  Discord's native buttons.
+
+### Fixed
+
+- Chat bar tooltip stayed visible after the pointer left the button because the plugin
+  overrode Vencord's `onMouseLeave`; the handler is no longer passed.
+- The hover spotlight no longer washes out the 文A icon: it sits below the icon and uses a
+  low-opacity tint.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

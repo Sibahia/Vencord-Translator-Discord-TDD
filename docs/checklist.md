@@ -7,6 +7,8 @@ Regla: marca `- [x]` solo con evidencia de la misma sesión (comando ejecutado o
 ponderada. Los ítems sin marcar se consolidan en **Deuda abierta**, así el checklist mide
 alcance cumplido y la deuda queda como trabajo explícito.
 
+Correcciones y mejoras en curso: ver `docs/roadmap.md`.
+
 ## Progreso
 
 | # | Bloque | Peso | % | Aporte |

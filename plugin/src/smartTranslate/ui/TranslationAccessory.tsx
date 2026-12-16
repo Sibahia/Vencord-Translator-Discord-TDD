@@ -9,7 +9,7 @@ import { Parser, useEffect, useState } from "@webpack/common";
 import { messageContent } from "../core/context";
 import { userMessageFor } from "../core/errors";
 import { resolveLocale, t } from "../core/i18n";
-import { languageLabel } from "../core/languages";
+import { languageFlag, languageLabel } from "../core/languages";
 import { settings } from "../settings";
 
 import {
@@ -33,7 +33,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
     if (!state) return null;
 
     const dismiss = (
-        <button className={cl("link-button")} onClick={() => clearTranslation(message.id)}>
+        <button className={cl("badge", "badge-interactive")} onClick={() => clearTranslation(message.id)}>
             {t(locale, "accessory.dismiss")}
         </button>
     );
@@ -53,7 +53,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
                 {userMessageFor(state.kind, locale)}{" "}
                 <button
-                    className={cl("link-button")}
+                    className={cl("badge", "badge-interactive")}
                     onClick={() => void retryTranslation(message)}
                 >
                     {t(locale, "accessory.retry")}
@@ -66,25 +66,25 @@ export function TranslationAccessory({ message }: { message: Message; }) {
     const { translation, sourceLanguage, missingPlaceholders } = state.value;
     const source = sourceLanguage ? languageLabel(sourceLanguage, locale) : null;
     const displaySource = source && locale === "es" ? source.toLocaleLowerCase(locale) : source;
+    const flag = sourceLanguage ? languageFlag(sourceLanguage) : null;
 
     return (
         <span className={cl("accessory")}>
             <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
             {Parser.parse(translation)}
             <span className={cl("meta")}>
-                <span>
+                <span className={cl("badge", "badge-muted")}>
+                    {flag ? <span aria-hidden="true">{flag}</span> : null}
                     {displaySource
                         ? t(locale, "accessory.translatedFrom", { language: displaySource })
                         : t(locale, "accessory.translated")}
                 </span>
-                <span aria-hidden="true">·</span>
                 <button
-                    className={cl("link-button")}
+                    className={cl("badge", "badge-interactive")}
                     onClick={() => setShowOriginal(previous => !previous)}
                 >
                     {t(locale, showOriginal ? "accessory.hideOriginal" : "accessory.original")}
                 </button>
-                <span aria-hidden="true">·</span>
                 {dismiss}
             </span>
             {missingPlaceholders?.length
