@@ -84,12 +84,12 @@ describe("plugin stylesheet", () => {
         expect(aura).toMatch(/position:\s*absolute;/);
         expect(aura).toMatch(/top:\s*50%;/);
         expect(aura).toMatch(/left:\s*50%;/);
-        expect(aura).toMatch(/width:\s*24px;/);
-        expect(aura).toMatch(/height:\s*24px;/);
+        expect(aura).toMatch(/width:\s*20px;/);
+        expect(aura).toMatch(/height:\s*20px;/);
         expect(aura).toMatch(/transform:\s*translate\(-50%, -50%\);/);
         expect(aura).toMatch(/z-index:\s*-1;/);
         expect(aura).toMatch(/pointer-events:\s*none;/);
-        expect(aura).toMatch(/filter:\s*blur\(8px\);/);
+        expect(aura).toMatch(/filter:\s*blur\(7px\);/);
         expect(aura).toMatch(/opacity:\s*0;/);
         expect(css).toMatch(/conic-gradient\(\s*from var\(--vc-st-aura-angle\),\s*#58f2e8,\s*#57f287,\s*#9b59b6,\s*#eb459e,\s*#5865f2,\s*#58f2e8\s*\)/s);
         expect(css).toMatch(/\.vc-chatbar-button:has\(\.vc-st-icon\):hover::before\s*\{[^}]*opacity:\s*0\.2;/s);
@@ -100,7 +100,7 @@ describe("plugin stylesheet", () => {
         expect(surface).toMatch(/z-index:\s*1;/);
         expect(surface).toMatch(/overflow:\s*hidden;/);
         expect(surface).toMatch(/border-radius:\s*8px;/);
-        expect(css).toMatch(/>\s*:first-child:hover,\s*\.vc-chatbar-button:has\(\.vc-st-icon\)\s*>\s*:first-child:active\s*\{[^}]*background:\s*rgba\(255,\s*255,\s*255,\s*0\.06\);/s);
+        expect(css).toMatch(/>\s*:first-child:hover,\s*\.vc-chatbar-button:has\(\.vc-st-icon\)\s*>\s*:first-child:active\s*\{[^}]*background:\s*rgba\(88,\s*101,\s*242,\s*0\.18\);/s);
 
         const spotlight = /\.vc-chatbar-button:has\(\.vc-st-icon\)\s*>\s*:first-child::after\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
         expect(spotlight).toMatch(/z-index:\s*1;/);
@@ -111,6 +111,15 @@ describe("plugin stylesheet", () => {
         expect(icon).toMatch(/z-index:\s*3;/);
         expect(icon).toMatch(/color:\s*#ffffff;/);
         expect(icon).toMatch(/filter:\s*drop-shadow\(0 1px 2px rgba\(0, 0, 0, 0\.8\)\);/);
+
+        const sparkle = /\.vc-st-sparkle\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(sparkle).toMatch(/position:\s*absolute;/);
+        expect(sparkle).toMatch(/opacity:\s*0;/);
+        expect(sparkle).toMatch(/pointer-events:\s*none;/);
+        expect(css).toMatch(/\.vc-st-sparkle-1\s*\{[^}]*top:\s*3px;[^}]*left:\s*4px;/s);
+        expect(css).toMatch(/\.vc-st-sparkle-2\s*\{[^}]*top:\s*4px;[^}]*right:\s*4px;/s);
+        expect(css).toMatch(/\.vc-st-sparkle-3\s*\{[^}]*right:\s*5px;[^}]*bottom:\s*3px;/s);
+        expect(css).toMatch(/>\s*:first-child:hover\s+\.vc-st-sparkle\s*\{[^}]*opacity:\s*0\.9;/s);
 
         const reduced = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
         expect(reduced).toMatch(/animation:\s*none;/);
@@ -126,6 +135,9 @@ describe("plugin stylesheet", () => {
         expect(button).toContain("onMouseMove");
         expect(button).toContain('setProperty("--vc-st-mouse-x"');
         expect(button).toContain('setProperty("--vc-st-mouse-y"');
+        expect(button).toMatch(/cl\("sparkle",\s*"sparkle-1"\)/);
+        expect(button).toMatch(/cl\("sparkle",\s*"sparkle-2"\)/);
+        expect(button).toMatch(/cl\("sparkle",\s*"sparkle-3"\)/);
         // Overriding onMouseLeave would break Vencord's Tooltip hide handler and stick the tooltip.
         expect(button).not.toMatch(/onMouseLeave\s*:/);
         expect(button).not.toMatch(/_F7qvhY|expressiveWrapper/);

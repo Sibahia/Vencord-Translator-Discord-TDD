@@ -64,6 +64,9 @@ export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }
             }}
         >
             <SmartTranslateIcon className={cl({ "auto-translate": autoTranslate })} />
+            <span aria-hidden="true" className={cl("sparkle", "sparkle-1")}>✦</span>
+            <span aria-hidden="true" className={cl("sparkle", "sparkle-2")}>✦</span>
+            <span aria-hidden="true" className={cl("sparkle", "sparkle-3")}>✦</span>
         </ChatBarButton>
     );
 };
