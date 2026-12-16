@@ -37,6 +37,12 @@ describe("repository invariants", () => {
         );
     });
 
+    it("uses the contributor's Discord id for the plugin author avatar", () => {
+        expect(read("plugin/src/smartTranslate/index.tsx")).toContain(
+            'authors: [{ name: "Sibahia", id: 151008460304023562n }]'
+        );
+    });
+
     it("adds no runtime dependencies", () => {
         const pkg = JSON.parse(read("package.json"));
         expect(pkg.dependencies ?? {}).toEqual({});

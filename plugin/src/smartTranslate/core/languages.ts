@@ -62,6 +62,32 @@ const SPANISH_NAMES: Record<string, string> = {
     fi: "Finés"
 };
 
+const FLAGS: Record<string, string> = {
+    en: "🇬🇧",
+    es: "🇪🇸",
+    pt: "🇵🇹",
+    fr: "🇫🇷",
+    de: "🇩🇪",
+    it: "🇮🇹",
+    nl: "🇳🇱",
+    pl: "🇵🇱",
+    ru: "🇷🇺",
+    uk: "🇺🇦",
+    tr: "🇹🇷",
+    ar: "🇸🇦",
+    he: "🇮🇱",
+    hi: "🇮🇳",
+    ja: "🇯🇵",
+    ko: "🇰🇷",
+    zh: "🇨🇳",
+    "zh-TW": "🇹🇼",
+    vi: "🇻🇳",
+    th: "🇹🇭",
+    id: "🇮🇩",
+    sv: "🇸🇪",
+    fi: "🇫🇮"
+};
+
 const BY_CODE = new Map(LANGUAGES.map(language => [language.code.toLowerCase(), language]));
 const BY_NAME = new Map(LANGUAGES.map(language => [language.name.toLowerCase(), language]));
 
@@ -88,6 +114,12 @@ export function languageLabel(code: string, locale: Locale): string {
     if (!language) return code.trim();
     if (locale === "es") return SPANISH_NAMES[language.code] ?? language.name;
     return language.name;
+}
+
+/** Flag emoji for a supported language, or `null` when the code is unknown. */
+export function languageFlag(code: string | undefined | null): string | null {
+    const language = resolveLanguage(code);
+    return language ? FLAGS[language.code] ?? null : null;
 }
 
 export function isSupportedLanguage(code: string): boolean {

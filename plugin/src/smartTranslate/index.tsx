@@ -51,7 +51,7 @@ export default definePlugin({
         return t(locale(), "plugin.description");
     },
     tags: ["Chat", "Utility"],
-    authors: [{ name: "Sibahia", id: 0n }],
+    authors: [{ name: "Sibahia", id: 151008460304023562n }],
     settings,
 
     contextMenus: {

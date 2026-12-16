@@ -13,7 +13,7 @@
     margin-top: 6px;
     padding: 4px 10px 5px;
     border-left: 3px solid var(--brand-500, var(--brand-experiment, #5865f2));
-    border-radius: 0 8px 8px 0;
+    border-radius: 4px 8px 8px 4px;
     background: color-mix(in srgb, var(--brand-500, #5865f2) 8%, transparent);
     color: var(--text-default, currentColor);
     font-size: 0.9375rem;
@@ -39,6 +39,35 @@
     color: var(--text-muted, var(--text-subtle, currentColor));
     font-size: 0.75rem;
     line-height: 1.3;
+}
+
+.vc-st-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--brand-500, #5865f2) 14%, transparent);
+    color: var(--text-default, currentColor);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.vc-st-badge-muted {
+    background: color-mix(in srgb, var(--text-muted, currentColor) 14%, transparent);
+    color: var(--text-muted, var(--text-subtle, currentColor));
+}
+
+.vc-st-badge-interactive {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.vc-st-badge-interactive:hover,
+.vc-st-badge-interactive:focus-visible {
+    background: color-mix(in srgb, var(--brand-500, #5865f2) 26%, transparent);
 }
 
 .vc-st-original {
@@ -79,4 +108,50 @@
 
 .vc-st-auto-translate {
     color: var(--status-positive, var(--green-360, #248046));
+}
+
+@property --vc-st-aura-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+/* Scoped to our own icon so other plugins' chat bar buttons stay untouched. */
+.vc-chatbar-button:has(.vc-st-icon) {
+    position: relative;
+    isolation: isolate;
+    border-radius: 10px;
+}
+
+.vc-chatbar-button:has(.vc-st-icon)::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    border-radius: inherit;
+    background: conic-gradient(
+        from var(--vc-st-aura-angle),
+        #ff5f6d,
+        #ffc371,
+        #47e891,
+        #3ec6ff,
+        #a78bfa,
+        #ff5f6d
+    );
+    filter: blur(6px);
+    opacity: 0.75;
+    animation: vc-st-aura 4s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes vc-st-aura {
+    to {
+        --vc-st-aura-angle: 360deg;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-chatbar-button:has(.vc-st-icon)::before {
+        animation: none;
+    }
 }
