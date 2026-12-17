@@ -46,6 +46,25 @@ pnpm buildStandalone --dev
 
 CI runs the same steps on the commit pinned in `vencord.lock.json`.
 
+## Manual Discord smoke test
+
+Before a release, verify inside Discord with a real API key:
+
+- Left click on the chat bar button opens the options modal; saving persists both toggles and the
+  history limit, and cancel discards changes.
+- Right click shows the quick menu; each checkbox toggles its setting immediately without
+  opening the modal or launching the historical batch.
+- Enabling incoming auto-translation translates only new incoming messages; loaded history,
+  scrolling and channel switches do not trigger translations.
+- Saving the modal with a history limit above 0 translates up to that many eligible recent
+  messages from the current channel once; saving again does not repeat them.
+- Own, translated, errored, dismissed and previously attempted messages are never retranslated
+  automatically; explicit Retry/Translate still works.
+- The icon lights up while either automatic mode is enabled, and enabling without a key shows
+  the missing-API-key warning.
+
+Last manual pass: 2026-12-17 (Windows desktop, Vencord pin `a2725546`).
+
 ## Mocks
 
 - `fetch` is always injected (or stubbed with `vi.stubGlobal`) and never hits the network.

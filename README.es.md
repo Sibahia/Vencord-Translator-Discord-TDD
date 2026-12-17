@@ -101,6 +101,27 @@ pnpm inject                                  # instala este build en Discord
 `src/userplugins` está en el `.gitignore` de Vencord, así que este repositorio sigue siendo
 la fuente canónica.
 
+## Traducción automática
+
+El icono de SmartTranslate en la barra de chat controla ambos modos automáticos:
+
+- **Clic izquierdo**: abre el modal de opciones. Activa o desactiva la traducción automática de
+  mensajes enviados y recibidos, y elige cuántos mensajes recientes existentes traducir
+  (0, 5, 10, 15 o 20; por defecto 0). Pulsa **Guardar** para aplicar.
+- **Clic derecho**: abre un menú rápido con opciones marcables para la traducción automática de
+  salida y de entrada, más **Más opciones…** para abrir el modal. Las alternancias rápidas se
+  aplican al instante y no lanzan el lote de historial reciente.
+
+La traducción automática de mensajes recibidos solo cubre los mensajes recibidos después de
+activar el modo. Se omiten los mensajes ya cargados en el canal (también al hacer scroll o
+cambiar de canal), los mensajes propios, los vacíos y los que ya tienen traducción, error,
+fueron descartados o ya se intentaron. El lote histórico se ejecuta solo al guardar
+explícitamente el modal con un límite mayor que 0: traduce una sola vez hasta esa cantidad de
+mensajes elegibles del canal actual. Los intentos automáticos fallidos o descartados no se
+reintentan solos; usa **Reintentar** o traduce el mensaje manualmente. El icono se ilumina
+mientras cualquiera de los modos automáticos está activo, y activar un modo sin API key muestra
+un aviso.
+
 ## Configuración
 
 | Ajuste | Por defecto | Notas |

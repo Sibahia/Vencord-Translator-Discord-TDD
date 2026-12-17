@@ -97,6 +97,26 @@ pnpm inject                                  # installs this build into Discord
 
 `src/userplugins` is gitignored upstream, so this repository remains the canonical source.
 
+## Automatic translation
+
+The SmartTranslate icon in the chat bar controls both automatic modes:
+
+- **Left click** opens the options modal. Enable or disable outgoing and incoming automatic
+  translation, and choose how many recent existing messages to translate (0, 5, 10, 15 or 20;
+  default 0). Click **Save** to apply.
+- **Right click** opens a quick menu with checkable toggles for outgoing and incoming automatic
+  translation, plus **More options…** to open the modal. Quick toggles apply immediately and do
+  not launch the recent-history batch.
+
+Incoming automatic translation only covers messages received after the mode is enabled. Messages
+already loaded in the channel (including after scrolling or switching channels) are skipped, as
+are your own messages, empty messages, and messages that already have a translation, an error,
+were dismissed or were already attempted. A historical batch runs only when you explicitly save
+the modal with a limit above 0: it translates up to that many eligible messages from the current
+channel once. Failed or dismissed automatic attempts are not retried automatically; use
+**Retry** or translate the message manually. The icon lights up while either automatic mode is
+enabled, and enabling a mode without an API key shows a warning toast.
+
 ## Configuration
 
 | Setting | Default | Notes |

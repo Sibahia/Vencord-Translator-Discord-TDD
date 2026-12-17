@@ -135,7 +135,9 @@ el 2026-12-16. Los ítems 1a, 1b, 2, 3, 5 y 1c se cerraron el 2026-12-17 en la r
   `Menu.MenuCheckboxItem` para alternar ambas opciones y abrir el modal; `utils.ts` guarda
   resultados intentados y ejecuta el lote histórico acotado una sola vez. Tests en
   `tests/unit/autoTranslate.test.ts` (guardas, tracker, intentados, selección histórica,
-  límite y wiring); `pnpm verify` + matriz `.vencord` verdes.
+  límite y wiring); `pnpm verify` + matriz `.vencord` verdes. Probado en Discord por el
+  usuario el 2026-12-17: modal, clic derecho, solo mensajes nuevos, historial acotado una vez
+  y sin retraducción automática confirmados.
 
 ### 3 — Catálogo de modelos
 

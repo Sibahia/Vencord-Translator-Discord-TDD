@@ -110,6 +110,7 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 - [x] Checkout en el commit pin `a2725546` (`pnpm sync`).
 - [x] Copia sincronizada igual a `plugin/src/smartTranslate`.
 - [x] `pnpm buildStandalone --dev` verde con el plugin dentro (2026-12-17).
+- [x] Prueba manual en Discord (2026-12-17): modal de opciones, menú rápido con clic derecho, auto-traducción solo de mensajes nuevos, historial acotado una vez y sin retraducción automática.
 
 ## Deuda abierta
 
