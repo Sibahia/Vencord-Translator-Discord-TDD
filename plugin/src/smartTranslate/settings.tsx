@@ -5,12 +5,17 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
-import { OptionType } from "@utils/types";
+import { OptionType, type PluginSettingStringDef } from "@utils/types";
 
 import { endpointHost, isKnownEndpoint } from "./core/endpoints";
 import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { LANGUAGES, languageLabel } from "./core/languages";
-import { PROVIDER_PRESETS } from "./providers";
+import { PROVIDER_PRESETS, type ProviderId } from "./providers";
+import {
+    credentialSettingKey,
+    type CredentialField,
+    type CredentialStore
+} from "./providers/credentials";
 import { cl, testConnection } from "./utils";
 
 function currentLocale(): Locale {
@@ -30,11 +35,61 @@ function languageOptions(defaultCode: string) {
     }));
 }
 
+function credentialLabels(field: CredentialField): { name: MessageKey; description: MessageKey; } {
+    switch (field) {
+        case "apiKey":
+            return { name: "settings.apiKey.displayName", description: "settings.apiKey.description" };
+        case "endpoint":
+            return { name: "settings.endpoint.displayName", description: "settings.endpoint.description" };
+        case "model":
+            return { name: "settings.model.displayName", description: "settings.model.description" };
+    }
+}
+
+/** One setting per provider and field, visible only for the active provider. */
+function credentialSetting(provider: ProviderId, field: CredentialField): PluginSettingStringDef {
+    const labels = credentialLabels(field);
+    return {
+        type: OptionType.STRING,
+        get displayName() {
+            return tr(labels.name);
+        },
+        get description() {
+            return tr(labels.description);
+        },
+        default: "",
+        hidden() {
+            return this.store.provider !== provider;
+        },
+        ...(field === "apiKey" ? { componentProps: { type: "password" } } : {})
+    };
+}
+
+/** Legacy global field: kept only as a migration source, never rendered. */
+function legacyCredentialSetting(field: CredentialField): PluginSettingStringDef {
+    const labels = credentialLabels(field);
+    return {
+        type: OptionType.STRING,
+        get displayName() {
+            return tr(labels.name);
+        },
+        get description() {
+            return tr(labels.description);
+        },
+        default: "",
+        hidden: true,
+        ...(field === "apiKey" ? { componentProps: { type: "password" } } : {})
+    };
+}
+
 function EndpointWarning() {
-    const { endpoint, uiLanguage } = settings.use(["endpoint", "uiLanguage"]);
+    const store = settings.use() as unknown as CredentialStore;
+    const provider = typeof store.provider === "string" ? store.provider : "groq";
+    const rawEndpoint = store[credentialSettingKey(provider, "endpoint")];
+    const endpoint = typeof rawEndpoint === "string" ? rawEndpoint : "";
     if (!endpoint || isKnownEndpoint(endpoint)) return null;
 
-    const locale = resolveLocale(uiLanguage);
+    const locale = resolveLocale(store.uiLanguage);
     const host = endpointHost(endpoint);
     return (
         <div className={cl("warning")}>
@@ -88,41 +143,25 @@ export const settings = definePluginSettings({
             ];
         }
     },
-    apiKey: {
-        type: OptionType.STRING,
-        get displayName() {
-            return tr("settings.apiKey.displayName");
-        },
-        get description() {
-            return tr("settings.apiKey.description");
-        },
-        default: "",
-        componentProps: { type: "password" }
-    },
-    endpoint: {
-        type: OptionType.STRING,
-        get displayName() {
-            return tr("settings.endpoint.displayName");
-        },
-        get description() {
-            return tr("settings.endpoint.description");
-        },
-        default: ""
-    },
+    groqApiKey: credentialSetting("groq", "apiKey"),
+    groqEndpoint: credentialSetting("groq", "endpoint"),
+    groqModel: credentialSetting("groq", "model"),
+    geminiApiKey: credentialSetting("gemini", "apiKey"),
+    geminiEndpoint: credentialSetting("gemini", "endpoint"),
+    geminiModel: credentialSetting("gemini", "model"),
+    openrouterApiKey: credentialSetting("openrouter", "apiKey"),
+    openrouterEndpoint: credentialSetting("openrouter", "endpoint"),
+    openrouterModel: credentialSetting("openrouter", "model"),
+    customApiKey: credentialSetting("custom", "apiKey"),
+    customEndpoint: credentialSetting("custom", "endpoint"),
+    customModel: credentialSetting("custom", "model"),
     endpointWarning: {
         type: OptionType.COMPONENT,
         component: EndpointWarning
     },
-    model: {
-        type: OptionType.STRING,
-        get displayName() {
-            return tr("settings.model.displayName");
-        },
-        get description() {
-            return tr("settings.model.description");
-        },
-        default: ""
-    },
+    apiKey: legacyCredentialSetting("apiKey"),
+    endpoint: legacyCredentialSetting("endpoint"),
+    model: legacyCredentialSetting("model"),
     connectionTest: {
         type: OptionType.COMPONENT,
         component: ConnectionTestButton
@@ -184,11 +223,6 @@ export const settings = definePluginSettings({
         default: false
     }
 }, {
-    endpoint: {
-        hidden() {
-            return this.store.provider !== "custom";
-        }
-    },
     contextMessages: {
         hidden() {
             return !this.store.includeContext;

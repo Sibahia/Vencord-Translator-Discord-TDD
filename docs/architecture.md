@@ -23,6 +23,7 @@ plugin/src/smartTranslate/
 │   └── engine.ts     sanitize → request → restore → cache
 ├── providers/
 │   ├── openaiCompatible.ts  fetch-based adapter, injected fetch
+│   ├── credentials.ts       per-provider credentials and legacy migration
 │   ├── probe.ts             one round trip used by "Test connection"
 │   └── index.ts             provider registry and presets
 └── ui/               React components using @webpack/common
@@ -49,8 +50,15 @@ state lives behind an injected function.
    language names remain canonical English so translation quality does not depend on UI
    language.
 
-Settings show a warning when the endpoint override points outside the preset hosts
-(`core/endpoints.ts`), so the user sees where the API key is about to go.
+API key, endpoint override and model override are stored per provider in flat settings keys
+(`groqApiKey`, `geminiEndpoint`, ...). The settings modal renders only the active provider's
+fields (`hidden()` checks), and `activeProviderSettings` reads those keys for `utils.ts` and
+the chat button. On plugin `start()`, `migrateLegacyCredentials` copies the legacy global
+`apiKey`/`endpoint`/`model` into the active provider, empties them and never overwrites an
+existing per-provider value; a second run is a no-op.
+
+Settings show a warning when the active provider's endpoint override points outside the
+preset hosts (`core/endpoints.ts`), so the user sees where the API key is about to go.
 
 ## Placeholder contract
 

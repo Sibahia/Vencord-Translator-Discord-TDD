@@ -100,8 +100,10 @@ pnpm inject                                  # installs this build into Discord
 | Context messages | 4 | 1–8 |
 | Auto-translate sent messages | off | Uses the outgoing language; adds latency to every send |
 
-If the endpoint override is not one of the preset hosts, the settings show the exact host
-that will receive your API key. The API key is sent only to the configured endpoint; changing
+API key, endpoint override and model override are stored separately per provider; switching
+provider restores that provider's values. Settings from older versions are migrated to the
+active provider on first start. If the endpoint override is not one of the preset hosts, the
+settings show the exact host that will receive your API key. The API key is sent only to the configured endpoint; changing
 it sends the key there, so only use endpoints you trust. See [docs/security.md](docs/security.md).
 
 ## Development

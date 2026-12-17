@@ -15,7 +15,12 @@ import { resolveLocale, t } from "./core/i18n";
 import { settings } from "./settings";
 import { SmartTranslateChatBarButton, SmartTranslateIcon } from "./ui/ChatBarButton";
 import { TranslationAccessory } from "./ui/TranslationAccessory";
-import { translateMessage, translateOutgoing, translateSelection } from "./utils";
+import {
+    migrateLegacyProviderSettings,
+    translateMessage,
+    translateOutgoing,
+    translateSelection
+} from "./utils";
 
 function locale() {
     return resolveLocale(settings.store.uiLanguage);
@@ -53,6 +58,10 @@ export default definePlugin({
     tags: ["Chat", "Utility"],
     authors: [{ name: "Sibahia", id: 151008460304023562n }],
     settings,
+
+    start() {
+        migrateLegacyProviderSettings();
+    },
 
     contextMenus: {
         message: messageCtxPatch

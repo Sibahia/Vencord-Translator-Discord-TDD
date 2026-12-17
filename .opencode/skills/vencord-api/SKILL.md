@@ -44,6 +44,11 @@ message.content
 `definePluginSettings` comes from `@api/Settings`, `OptionType` from `@utils/types`.
 Supported types: STRING, NUMBER, BIGINT, BOOLEAN, SELECT, SLIDER, COMPONENT, CUSTOM.
 Visibility checks are the second argument: `{ key: { hidden() { ... } } }`.
+`hidden()` and `disabled()` are called with `this = definedSettings`, so
+`hidden() { return this.store.provider !== id; }` can show one provider's settings at a time.
+Hidden settings still persist and their `default` resolves lazily on first read.
+`settings.use()` without arguments subscribes to the plugin's settings prefix, useful for
+components that read dynamic keys.
 
 ## Stores
 

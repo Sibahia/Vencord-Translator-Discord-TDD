@@ -58,13 +58,13 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 ## 5. Pruebas y cobertura — 15 %
 
-- [x] Suite única verde sin red: 246 pasados, 12 skipped (live).
+- [x] Suite única verde sin red: 264 pasados, 12 skipped (live).
 - [x] `pnpm typecheck` sin errores.
 - [x] `pnpm lint:repo` sin warnings.
 - [x] Tests adversariales de fixtures y `native.ts` sin Electron.
 - [x] Guards de eficiencia: payload, número de mensajes, truncado y "cache hit no llama".
 - [x] Umbrales 85 % líneas/funciones y 80 % ramas configurados.
-- [x] Cobertura medida: 97,8 % líneas, 90,5 % ramas, 94,4 % funciones, 95,3 % sentencias.
+- [x] Cobertura medida: 97,9 % líneas, 91,1 % ramas, 94,9 % funciones, 95,9 % sentencias.
 - [x] Evals offline dentro de `pnpm test`; live fuera de PRs.
 - [x] Invariantes de repositorio (AGENTS.md, pin, cero dependencias, pureza de `core/`).
 - [x] Sin dependencias de runtime ni inferencia local.

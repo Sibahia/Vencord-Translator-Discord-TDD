@@ -10,6 +10,7 @@ import { showToast } from "@webpack/common";
 
 import { resolveLocale, t } from "../core/i18n";
 import { languageLabel } from "../core/languages";
+import { activeProviderSettings, type CredentialStore } from "../providers/credentials";
 import { settings } from "../settings";
 import { cl } from "../utils";
 
@@ -47,7 +48,7 @@ export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }
             onClick={() => {
                 settings.store.autoTranslate = !autoTranslate;
 
-                if (!settings.store.apiKey) {
+                if (!activeProviderSettings(settings.store as unknown as CredentialStore).apiKey) {
                     showToast({
                         text: t(locale, "toast.missingApiKey"),
                         variant: "critical"

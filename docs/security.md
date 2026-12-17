@@ -8,7 +8,8 @@ Discord message ──► renderer (Vencord) ──► endpoint (Groq/Gemini/cus
                           └──► Electron main (native.ts) when CORS blocks the renderer
 ```
 
-- The **API key** is supplied by the user and stored by Vencord in plain text.
+- The **API key** is supplied by the user and stored by Vencord in plain text, one per
+  provider. Switching providers never copies a key to another provider's endpoint.
 - **Message content** is user data and may contain sensitive or malicious text.
 - The **endpoint** is user-configurable and therefore untrusted by default.
 - The **native helper** runs in the Electron main process with more privileges than the
@@ -19,8 +20,9 @@ Discord message ──► renderer (Vencord) ──► endpoint (Groq/Gemini/cus
 ### 1. Key exfiltration through a custom endpoint
 
 Changing the endpoint sends the key to that host. Mitigations: HTTPS is required; the
-settings UI shows a warning when the endpoint is not one of the known providers; the key is
-never logged or included in error messages.
+settings UI shows a warning when the active provider's endpoint is not one of the known
+providers; keys, endpoints and models are scoped per provider and legacy values migrate only
+to the active provider; the key is never logged or included in error messages.
 
 ### 2. Prompt injection from channel context
 

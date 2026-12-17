@@ -10,6 +10,9 @@ All notable changes to this project are documented here. Format based on
 
 - Language flag next to the source language in the translation accessory.
 - `authors` attribution resolves the plugin author's Discord avatar.
+- Per-provider credentials: API key, endpoint override and model override are stored
+  separately for each provider and restored when switching; legacy global values are migrated
+  to the active provider on first start.
 
 ### Changed
 
