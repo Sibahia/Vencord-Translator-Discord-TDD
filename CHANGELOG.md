@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
 ### Added
 
 - Language flag next to the source language in the translation accessory.
@@ -180,7 +182,8 @@ All notable changes to this project are documented here. Format based on
 - Opt-in live suite (`EVAL_ENDPOINT`/`EVAL_MODEL`/`EVAL_API_KEY`), skipped in CI, asserting
   preserved fragments, forbidden outputs and Arabic script; logs counts only.
 
-[Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases/tag/v0.1.0
