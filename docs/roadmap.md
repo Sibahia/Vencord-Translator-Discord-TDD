@@ -15,8 +15,8 @@ Decisiones tomadas (2026-12-16):
   cuota de cabeceras si el proveedor la expone; no se promete cuota diaria del proveedor.
 
 Bloque visual (6.1, 6.2, 6.3, 6.4 y 4): **cerrado** en el PR #15 (`feat/ui-polish`),
-probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. Los ítems 7, 1a, 1b,
-1c, 3, 2 y 5 siguen pendientes en el orden de la tabla.
+probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. El ítem 7 quedó cerrado
+el 2026-12-16. Los ítems 1a, 1b, 1c, 3, 2 y 5 siguen pendientes en el orden de la tabla.
 
 ## Estado
 
@@ -26,7 +26,7 @@ probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. Los ítems
 | 6.2 | Botones "original", "descartar" y "reintentar" uniformes y neutros | Hecho | — |
 | 6.4 | Bandera del idioma traducido | Hecho | — |
 | 6.3 | Aura rainbow en el botón del chat | Hecho | — |
-| 7 | API key, modelo y endpoint por proveedor + migración | Pendiente | — |
+| 7 | API key, modelo y endpoint por proveedor + migración | Hecho | — |
 | 1a | Deduplicar peticiones en vuelo y reutilizar cliente | Pendiente | — |
 | 3 | Catálogo de modelos por proveedor y key | Pendiente | 7 |
 | 1b | Cola de concurrencia y reintento en 429 | Pendiente | — |
@@ -81,6 +81,12 @@ probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. Los ítems
 
 - Aceptación: cambiar de proveedor conserva y restaura su API key, modelo y endpoint;
   la `apiKey` heredada se migra al proveedor activo y se vacía.
+- Evidencia (2026-12-16): `providers/credentials.ts` (`credentialSettingKey`,
+  `activeProviderSettings`, `legacyCredentialPatch`, `migrateLegacyCredentials`), ajustes
+  planos por proveedor en `settings.tsx` visibles solo para el proveedor activo, campos
+  heredados ocultos y migrados en `start()` de `index.tsx`, consumo desde `utils.ts` y
+  `ui/ChatBarButton.tsx`. Tests en `tests/unit/credentials.test.ts` (incluye wiring de
+  ajustes e idempotencia), `pnpm verify` verde y matriz de `.vencord/` verde.
 
 ### 1a, 1b, 1c — Rendimiento
 

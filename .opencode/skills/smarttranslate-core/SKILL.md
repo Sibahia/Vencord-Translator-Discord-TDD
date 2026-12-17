@@ -61,6 +61,23 @@ true only for the preset hosts (`api.groq.com`, `generativelanguage.googleapis.c
 an unknown host. It is a warning, not the security boundary: `native.ts` enforces the real
 rules.
 
+## Provider credentials
+
+- Each provider (`groq`, `gemini`, `openrouter`, `custom`) stores its own API key, endpoint
+  override and model override in flat settings keys built by
+  `credentialSettingKey(provider, field)` (`groqApiKey`, `geminiEndpoint`,
+  `openrouterModel`, ...). `CREDENTIAL_FIELDS` lists `apiKey`, `endpoint`, `model`.
+- The settings modal shows only the active provider's three fields; the legacy global
+  `apiKey`, `endpoint`, `model` keys stay defined but hidden as migration sources.
+- `activeProviderSettings(store)` returns `ProviderSettings` for `store.provider`, reading
+  only that provider's keys. Empty endpoint/model overrides become `undefined` so presets
+  apply. Never read the legacy fields at runtime.
+- `legacyCredentialPatch(store)` returns the patch or `null`; `migrateLegacyCredentials(store)`
+  applies it in place and returns whether anything changed. Non-empty legacy values move to
+  the active provider only when its key is empty; existing per-provider values win; migrated
+  legacy fields are emptied. It is idempotent and runs from the plugin's `start()`.
+- Never log credential values or include them in errors.
+
 ## Languages
 
 - `targetLanguage` is the reading/incoming target; `outgoingLanguage` is the writing target.

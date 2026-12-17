@@ -18,7 +18,12 @@ import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { targetLanguageFor } from "./core/languages";
 import { createTranslationStore } from "./core/store";
 import type { ContextEntry, MessageLike, TranslationValue } from "./core/types";
-import { createProvider, type FetchLike, type ProviderId } from "./providers";
+import { createProvider, type FetchLike } from "./providers";
+import {
+    activeProviderSettings,
+    migrateLegacyCredentials,
+    type CredentialStore
+} from "./providers/credentials";
 import { probeProvider } from "./providers/probe";
 import { settings } from "./settings";
 
@@ -41,6 +46,15 @@ export function tr(key: MessageKey, vars?: Record<string, string | number>): str
 export function errorMessage(error: unknown): string {
     const normalized = toTranslationError(error);
     return userMessageFor(normalized.kind, currentLocale());
+}
+
+/** Moves legacy global credentials to the active provider once, on plugin start. */
+export function migrateLegacyProviderSettings(): boolean {
+    return migrateLegacyCredentials(settings.store as unknown as CredentialStore);
+}
+
+function providerSettings() {
+    return activeProviderSettings(settings.store as unknown as CredentialStore);
 }
 
 function nativeFetch(url: string, init: Parameters<FetchLike>[1]) {
@@ -86,12 +100,7 @@ async function translateText(
     targetId?: string,
     channelId?: string
 ): Promise<TranslationValue> {
-    const { client, namespace } = createProvider({
-        provider: settings.store.provider as ProviderId,
-        apiKey: settings.store.apiKey,
-        endpoint: settings.store.endpoint || undefined,
-        model: settings.store.model || undefined
-    }, { fetch: nativeFetch as FetchLike });
+    const { client, namespace } = createProvider(providerSettings(), { fetch: nativeFetch as FetchLike });
 
     const context: ContextEntry[] = settings.store.includeContext && channelId
         ? selectContext(channelMessages(channelId), targetId, settings.store.contextMessages)
@@ -171,12 +180,7 @@ export async function translateSelection(text: string): Promise<void> {
 /** One minimal request with the current settings; result is reported by toast. */
 export async function testConnection(): Promise<void> {
     try {
-        const { client } = createProvider({
-            provider: settings.store.provider as ProviderId,
-            apiKey: settings.store.apiKey,
-            endpoint: settings.store.endpoint || undefined,
-            model: settings.store.model || undefined
-        }, { fetch: nativeFetch as FetchLike });
+        const { client } = createProvider(providerSettings(), { fetch: nativeFetch as FetchLike });
 
         await probeProvider(client);
         showToast({ text: tr("toast.connectionOk"), variant: "success" });

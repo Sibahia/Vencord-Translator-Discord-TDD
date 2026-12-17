@@ -95,7 +95,7 @@ la fuente canónica.
 | Proveedor | Groq | Groq, Gemini, OpenRouter o endpoint compatible personalizado |
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Debe ser HTTPS |
 | Modelo | `llama-3.3-70b-versatile` | Cualquier modelo de chat del endpoint |
-| API key | vacía | Vencord la guarda en texto plano en tu equipo |
+| API key | vacía | Vencord la guarda en texto plano en tu equipo; usa el botón del ojo para mostrarla u ocultarla |
 | Idioma de la interfaz | Español | Español o English para ajustes, menús, avisos y errores |
 | Traducir mensajes recibidos a | Español | Idioma de lectura para el accesorio, menú y selección |
 | Traducir mis mensajes enviados a | Inglés | Idioma de salida al enviar |
@@ -103,8 +103,10 @@ la fuente canónica.
 | Mensajes de contexto | 4 | 1–8 |
 | Auto-traducir al enviar | no | Usa el idioma de salida; añade latencia a cada envío |
 
-Si el endpoint no es uno de los hosts de los presets, los ajustes muestran el host exacto que
-recibirá tu API key. La key solo se envía al endpoint configurado; cambiarlo la envía allí, así
+La API key, el endpoint y el modelo se guardan por separado para cada proveedor; al cambiar
+de proveedor se restauran sus valores. Los ajustes de versiones anteriores se migran al
+proveedor activo en el primer inicio. Si el endpoint no es uno de los hosts de los presets,
+los ajustes muestran el host exacto que recibirá tu API key. La key solo se envía al endpoint configurado; cambiarlo la envía allí, así
 que usa solo endpoints de confianza. Ver [docs/security.md](docs/security.md).
 
 ## Desarrollo
