@@ -213,7 +213,7 @@ describe("per-provider credentials", () => {
 });
 
 describe("credential settings wiring", () => {
-    it("defines one visible credential setting per provider and field", () => {
+    it("defines storage keys for every provider and field", () => {
         const source = readPluginFile("settings.tsx");
 
         for (const provider of Object.keys(PROVIDER_PRESETS) as ProviderId[]) {
@@ -223,13 +223,21 @@ describe("credential settings wiring", () => {
         }
     });
 
+    it("renders one API key field bound to the active provider", () => {
+        const source = readPluginFile("settings.tsx");
+
+        expect(source).toContain("apiKeyField:");
+        expect(source).toContain("component: ApiKeyFieldRow");
+        expect(source).toContain('credentialSettingKey(provider, "apiKey")');
+    });
+
     it("keeps the legacy fields hidden and runs the migration on plugin start", () => {
         const settingsSource = readPluginFile("settings.tsx");
         const pluginSource = readPluginFile("index.tsx");
 
-        expect(settingsSource).toMatch(/apiKey:\s*legacyCredentialSetting\("apiKey"\)/);
-        expect(settingsSource).toMatch(/endpoint:\s*legacyCredentialSetting\("endpoint"\)/);
-        expect(settingsSource).toMatch(/model:\s*legacyCredentialSetting\("model"\)/);
+        expect(settingsSource).toMatch(/apiKey:\s*hiddenCredentialSetting\("apiKey"\)/);
+        expect(settingsSource).toMatch(/endpoint:\s*hiddenCredentialSetting\("endpoint"\)/);
+        expect(settingsSource).toMatch(/model:\s*hiddenCredentialSetting\("model"\)/);
         expect(pluginSource).toMatch(/start\(\)\s*\{[^}]*migrateLegacyProviderSettings\(\)/s);
     });
 });

@@ -95,7 +95,7 @@ la fuente canónica.
 | Proveedor | Groq | Groq, Gemini, OpenRouter o endpoint compatible personalizado |
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Debe ser HTTPS |
 | Modelo | `llama-3.3-70b-versatile` | Cualquier modelo de chat del endpoint |
-| API key | vacía | Vencord la guarda en texto plano en tu equipo |
+| API key | vacía | Vencord la guarda en texto plano en tu equipo; usa el botón del ojo para mostrarla u ocultarla |
 | Idioma de la interfaz | Español | Español o English para ajustes, menús, avisos y errores |
 | Traducir mensajes recibidos a | Español | Idioma de lectura para el accesorio, menú y selección |
 | Traducir mis mensajes enviados a | Inglés | Idioma de salida al enviar |

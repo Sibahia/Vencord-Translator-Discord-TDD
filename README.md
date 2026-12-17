@@ -92,7 +92,7 @@ pnpm inject                                  # installs this build into Discord
 | Provider | Groq | Groq, Gemini, OpenRouter or custom OpenAI-compatible endpoint |
 | Endpoint | `https://api.groq.com/openai/v1/chat/completions` | Must be HTTPS |
 | Model | `llama-3.3-70b-versatile` | Any chat model served by the endpoint |
-| API key | empty | Stored by Vencord in plain text on your machine |
+| API key | empty | Stored by Vencord in plain text on your machine; use the eye button to show or hide it |
 | Interface language | Spanish | Spanish or English for settings, menus, toasts and errors |
 | Translate incoming messages into | Spanish | Reading language for the accessory, menu and selection |
 | Translate my sent messages into | English | Outgoing language used before sending |

@@ -58,7 +58,7 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 ## 5. Pruebas y cobertura — 15 %
 
-- [x] Suite única verde sin red: 264 pasados, 12 skipped (live).
+- [x] Suite única verde sin red: 271 pasados, 12 skipped (live).
 - [x] `pnpm typecheck` sin errores.
 - [x] `pnpm lint:repo` sin warnings.
 - [x] Tests adversariales de fixtures y `native.ts` sin Electron.

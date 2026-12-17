@@ -13,6 +13,8 @@ All notable changes to this project are documented here. Format based on
 - Per-provider credentials: API key, endpoint override and model override are stored
   separately for each provider and restored when switching; legacy global values are migrated
   to the active provider on first start.
+- API key field with an in-field eye button to show or hide the key, following Discord's
+  native input styling and localized labels.
 
 ### Changed
 

@@ -16,6 +16,7 @@ import {
     type CredentialField,
     type CredentialStore
 } from "./providers/credentials";
+import { ApiKeyField } from "./ui/ApiKeyField";
 import { cl, testConnection } from "./utils";
 
 function currentLocale(): Locale {
@@ -66,7 +67,7 @@ function credentialSetting(provider: ProviderId, field: CredentialField): Plugin
 }
 
 /** Legacy global field: kept only as a migration source, never rendered. */
-function legacyCredentialSetting(field: CredentialField): PluginSettingStringDef {
+function hiddenCredentialSetting(field: CredentialField): PluginSettingStringDef {
     const labels = credentialLabels(field);
     return {
         type: OptionType.STRING,
@@ -80,6 +81,27 @@ function legacyCredentialSetting(field: CredentialField): PluginSettingStringDef
         hidden: true,
         ...(field === "apiKey" ? { componentProps: { type: "password" } } : {})
     };
+}
+
+function ApiKeyFieldRow() {
+    const store = settings.use() as unknown as CredentialStore;
+    const provider = typeof store.provider === "string" ? store.provider : "groq";
+    const key = credentialSettingKey(provider, "apiKey");
+    const value = typeof store[key] === "string" ? store[key] as string : "";
+    const locale = resolveLocale(store.uiLanguage);
+
+    return (
+        <ApiKeyField
+            id={key}
+            label={t(locale, "settings.apiKey.displayName")}
+            description={t(locale, "settings.apiKey.description")}
+            value={value}
+            locale={locale}
+            onChange={next => {
+                (settings.store as unknown as Record<string, string>)[key] = next;
+            }}
+        />
+    );
 }
 
 function EndpointWarning() {
@@ -143,25 +165,29 @@ export const settings = definePluginSettings({
             ];
         }
     },
-    groqApiKey: credentialSetting("groq", "apiKey"),
+    apiKeyField: {
+        type: OptionType.COMPONENT,
+        component: ApiKeyFieldRow
+    },
     groqEndpoint: credentialSetting("groq", "endpoint"),
     groqModel: credentialSetting("groq", "model"),
-    geminiApiKey: credentialSetting("gemini", "apiKey"),
     geminiEndpoint: credentialSetting("gemini", "endpoint"),
     geminiModel: credentialSetting("gemini", "model"),
-    openrouterApiKey: credentialSetting("openrouter", "apiKey"),
     openrouterEndpoint: credentialSetting("openrouter", "endpoint"),
     openrouterModel: credentialSetting("openrouter", "model"),
-    customApiKey: credentialSetting("custom", "apiKey"),
     customEndpoint: credentialSetting("custom", "endpoint"),
     customModel: credentialSetting("custom", "model"),
     endpointWarning: {
         type: OptionType.COMPONENT,
         component: EndpointWarning
     },
-    apiKey: legacyCredentialSetting("apiKey"),
-    endpoint: legacyCredentialSetting("endpoint"),
-    model: legacyCredentialSetting("model"),
+    groqApiKey: hiddenCredentialSetting("apiKey"),
+    geminiApiKey: hiddenCredentialSetting("apiKey"),
+    openrouterApiKey: hiddenCredentialSetting("apiKey"),
+    customApiKey: hiddenCredentialSetting("apiKey"),
+    apiKey: hiddenCredentialSetting("apiKey"),
+    endpoint: hiddenCredentialSetting("endpoint"),
+    model: hiddenCredentialSetting("model"),
     connectionTest: {
         type: OptionType.COMPONENT,
         component: ConnectionTestButton

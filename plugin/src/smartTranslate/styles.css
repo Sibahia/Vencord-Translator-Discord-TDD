@@ -241,6 +241,46 @@
     transform: scale(1);
 }
 
+/* API key field: Discord-native input with an in-field visibility toggle. */
+.vc-st-apikey-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.vc-st-apikey-field > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-st-apikey-field input {
+    width: 100%;
+    padding-right: 36px;
+}
+
+.vc-st-apikey-toggle {
+    position: absolute;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--interactive-normal);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.vc-st-apikey-toggle:hover {
+    color: var(--interactive-hover);
+}
+
+.vc-st-apikey-eye {
+    display: block;
+    flex: 0 0 auto;
+}
+
 @keyframes vc-st-aura {
     to {
         --vc-st-aura-angle: 360deg;
