@@ -11,6 +11,7 @@ import {
     type PluginSettingStringDef
 } from "@utils/types";
 
+import { HISTORY_LIMIT_OPTIONS } from "./core/autoTranslate";
 import { endpointHost, isKnownEndpoint } from "./core/endpoints";
 import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { LANGUAGES, languageLabel } from "./core/languages";
@@ -23,7 +24,7 @@ import {
 import { ApiKeyField } from "./ui/ApiKeyField";
 import { ModelCatalog } from "./ui/ModelCatalog";
 import { UsageSummary } from "./ui/UsageSummary";
-import { cl, testConnection } from "./utils";
+import { cl, onAutoTranslateIncomingSettingChanged, testConnection } from "./utils";
 
 function currentLocale(): Locale {
     return resolveLocale(settings.store.uiLanguage);
@@ -286,7 +287,25 @@ export const settings = definePluginSettings({
         get description() {
             return tr("settings.autoTranslateIncoming.description");
         },
-        default: false
+        default: false,
+        onChange() {
+            onAutoTranslateIncomingSettingChanged();
+        }
+    },
+    incomingHistoryLimit: {
+        type: OptionType.SLIDER,
+        get displayName() {
+            return tr("settings.incomingHistoryLimit.displayName");
+        },
+        get description() {
+            return tr("settings.incomingHistoryLimit.description");
+        },
+        markers: [...HISTORY_LIMIT_OPTIONS],
+        default: 0,
+        stickToMarkers: true,
+        hidden() {
+            return !this.store.autoTranslateIncoming;
+        }
     },
     usageSummary: {
         type: OptionType.COMPONENT,

@@ -54,9 +54,16 @@ state lives behind an injected function.
    Retry re-runs the same translation with the current settings.
 5. **Incoming auto-translation** (`autoTranslateIncoming`) runs from the accessory effect when
    `core/autoTranslate.ts` allows it: enabled, API key configured, not the current user's
-   message, non-empty content, no existing state and not dismissed for the same content and
-   target language. Automatic failures stay in the accessory (no toast storms); the chat bar
-   icon toggles this setting, while outgoing `autoTranslate` stays in settings.
+   message, non-empty content, no existing state, not dismissed for the same content/target
+   language, not already attempted and newer than the observed channel baseline. The tracker
+   captures each channel's newest known message when observed, so loaded history, scroll and
+   channel switches never translate old messages. Automatic failures stay in the accessory
+   (no toast storms); the chat bar button opens the options modal (left click) or quick
+   checkable menu (right click), while outgoing `autoTranslate` stays in settings. Saving the
+   modal can translate up to `incomingHistoryLimit` (0–20, default 0) eligible messages from
+   the current channel once; the recent batch is marked attempted before dispatch. Every
+   translation attempt is remembered in memory so automatic flows never retry a message after
+   dismissal, error or state clear; explicit Translate/Retry still works.
 6. **core/i18n.ts** resolves the interface language (`uiLanguage`, Spanish by default,
    English optional). `core/errors.ts` exposes error kinds and localized messages; prompt
    language names remain canonical English so translation quality does not depend on UI

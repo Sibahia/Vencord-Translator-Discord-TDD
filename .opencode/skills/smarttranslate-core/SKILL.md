@@ -63,10 +63,24 @@ injected for tests. Share one scheduler across translations.
 ## Incoming auto-translation
 
 `shouldAutoTranslate` allows only when enabled, API key configured, not own message, non-empty
-content/target, no existing state and not dismissed for the same message id + content + target
-language. `createDismissalStore` remembers dismissals; explicit translation forgets them.
-Automatic calls pass `{ silent: true }` so failures stay in the accessory. The chat bar button
-toggles `autoTranslateIncoming`; outgoing `autoTranslate` stays in settings.
+content/target, no existing state, not dismissed for the same message id + content + target
+language, not already attempted (`createAttemptedStore`) and newer than the observed channel
+baseline (`createIncomingTracker`). The tracker captures each channel's newest known message
+once per enable cycle; loaded history, scrolling and channel switches never translate old
+messages. `createDismissalStore` remembers dismissals; explicit translation forgets them.
+Every translation attempt marks the message attempted in memory; only explicit Translate/Retry
+re-runs it, so automatic flows never retranslate after dismissal, error or state clear.
+Automatic calls pass `{ silent: true }` so failures stay in the accessory.
+
+The chat bar button opens `ui/AutoTranslateModal.tsx` (left click) with both `autoTranslate`
+and `autoTranslateIncoming` switches plus the `incomingHistoryLimit` selector (`0/5/10/15/20`,
+default 0); `ui/AutoTranslateMenu.tsx` (right click) shows `MenuCheckboxItem` quick toggles and
+an option to open the modal. Saving the modal stores the preferences and, only if incoming is
+enabled and the limit is > 0, calls `selectHistoryBatch` once for the current channel: newest
+eligible messages in chronological order, skipping own, empty, existing-state, dismissed and
+attempted messages, clamped by `clampHistoryLimit` to 0–20 and marked attempted before dispatch.
+Right-click toggles only affect new incoming messages, never the historical batch. Outgoing
+`autoTranslate` stays in settings, which exposes the same history limit slider.
 
 ## Daily usage
 

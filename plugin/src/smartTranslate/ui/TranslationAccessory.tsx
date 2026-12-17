@@ -18,9 +18,13 @@ import {
     dismissTranslation,
     getTranslationState,
     hasProviderApiKey,
+    isAutoTranslateAttempted,
+    isNewIncomingMessage,
     isTranslationDismissed,
+    observeIncomingChannel,
     retryTranslation,
     subscribeTranslations,
+    syncIncomingTracking,
     translateMessage
 } from "../utils";
 import { SmartTranslateIcon } from "./ChatBarButton";
@@ -55,14 +59,19 @@ export function TranslationAccessory({ message }: { message: Message; }) {
     const state = getTranslationState(message.id, content, targetLanguage);
 
     useEffect(() => {
+        const enabled = syncIncomingTracking();
+        if (enabled) observeIncomingChannel(message.channel_id);
+
         if (!shouldAutoTranslate({
-            enabled: autoTranslateIncoming,
+            enabled,
             hasApiKey: hasProviderApiKey(),
             own: isOwnMessage(message, UserStore.getCurrentUser()?.id),
             content,
             targetLanguage,
             state,
-            dismissed: isTranslationDismissed(message.id, content, targetLanguage)
+            dismissed: isTranslationDismissed(message.id, content, targetLanguage),
+            attempted: isAutoTranslateAttempted(message.id),
+            incomingNew: isNewIncomingMessage(message)
         })) return;
 
         void translateMessage(message, { silent: true });
@@ -70,6 +79,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
         autoTranslateIncoming,
         content,
         message.id,
+        message.channel_id,
         state?.status,
         targetLanguage,
         provider,

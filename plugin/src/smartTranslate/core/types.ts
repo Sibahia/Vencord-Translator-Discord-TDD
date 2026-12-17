@@ -6,6 +6,7 @@
 /** Structural view of a Discord message. Vencord's `Message` satisfies it. */
 export interface MessageLike {
     id?: string;
+    channel_id?: string;
     content?: string;
     author?: {
         id?: string;

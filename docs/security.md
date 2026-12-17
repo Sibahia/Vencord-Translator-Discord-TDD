@@ -32,6 +32,12 @@ Context messages are untrusted. The system prompt delimiters separate context fr
 message and explicitly instruct the model to treat context as data. Only the target message is
 translated, and the output is treated as text, never as executable content.
 
+Automatic incoming translation only sends new messages received after the channel baseline was
+observed; loading old history never triggers requests. The optional recent-history batch is
+bounded to 20 messages, runs once on an explicit modal save in the current channel, and skips
+own, empty, dismissed, already attempted or already translated messages, limiting accidental
+token spend.
+
 ### 3. SSRF through the native fetch proxy
 
 `native.ts` only forwards `https:` URLs, rejects credentials in the URL and rejects loopback,

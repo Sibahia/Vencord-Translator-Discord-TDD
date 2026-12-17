@@ -16,9 +16,12 @@ All notable changes to this project are documented here. Format based on
 - API key field with an in-field eye button to show or hide the key, following Discord's
   native input styling and localized labels.
 - Incoming auto-translation (`autoTranslateIncoming`, off by default) triggered from the
-  translation accessory with own-message, existing-state and per-content-target dismissal
-  guards; automatic failures stay in the accessory without toast spam. The chat bar button
-  toggles it, while outgoing auto-translation remains in settings.
+  translation accessory with own-message, existing-state, per-content-target dismissal,
+  attempted-message and new-after-baseline guards; loaded history is never translated
+  automatically and automatic failures stay in the accessory without toast spam.
+- Chat bar options modal (left click) for outgoing and incoming auto-translation plus a
+  bounded recent-history limit (`incomingHistoryLimit`, 0–20, default 0, applied once on save
+  in the current channel) and a right-click quick menu with checkable toggles for both modes.
 - Model catalog in settings: “Detect models” fetches the active provider's chat models from
   the derived `GET /models` endpoint, sends the API key only in `Authorization`, caches the
   list in memory and lets the user pick one for the active provider.
@@ -39,9 +42,9 @@ All notable changes to this project are documented here. Format based on
   coloured accent bar, language label on `--background-tertiary`/`--text-muted`, and Original,
   Dismiss and Retry sharing one filled secondary-button style with a 0.15s hover transition.
 - Chat bar button rebuilt as a self-contained layered effect: compact rotating pastel aura,
-  subtle cursor spotlight and hover sparkles. It only lights up while auto-translation is on and
-  keeps the icon on `--interactive-normal`/`--interactive-hover`/`--interactive-active`, like
-  Discord's native buttons.
+  subtle cursor spotlight and hover sparkles. It lights up while either auto-translation mode is
+  on and keeps the icon on `--interactive-normal`/`--interactive-hover`/`--interactive-active`,
+  like Discord's native buttons. Left click opens options; right click shows quick toggles.
 
 ### Fixed
 

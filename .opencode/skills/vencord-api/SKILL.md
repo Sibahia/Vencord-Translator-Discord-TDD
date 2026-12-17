@@ -29,6 +29,16 @@ definePlugin({
 - `onBeforeMessageSend` mutates `message.content`; it runs before the id is stable.
 - `contextMenus.message` receives `{ message }`; patch near `copy-text` with
   `findGroupChildrenByChildId`.
+- `ChatBarButton` accepts `onContextMenu` (verified in `.vencord/src/api/ChatButtons.tsx`). For
+  right-click quick menus use `ContextMenuApi.openContextMenu(event, () => <Menu.Menu ...>)`
+  with `Menu.MenuCheckboxItem`/`Menu.MenuItem` and `onClose={ContextMenuApi.closeContextMenu}`;
+  call `event.preventDefault()` in the handler.
+- For option dialogs use `openModal(modalProps => <Modal {...modalProps} title=... subtitle=...
+  actions={[...]} />)` from `@webpack/common`; `RenderModalProps` comes from
+  `@vencord/discord-types`. `Switch` is available from `@components/Switch`.
+- `ChatBarButtonFactory` receives `{ channel }` (`ChatBarProps`); render it as a JSX component,
+  so hooks (`useEffect`/`useState` from `@webpack/common`) are valid inside the factory as long
+  as they run before any early `return null`.
 
 ## Message content
 
@@ -48,7 +58,11 @@ Visibility checks are the second argument: `{ key: { hidden() { ... } } }`.
 `hidden() { return this.store.provider !== id; }` can show one provider's settings at a time.
 Hidden settings still persist and their `default` resolves lazily on first read.
 `settings.use()` without arguments subscribes to the plugin's settings prefix, useful for
-components that read dynamic keys.
+components that read dynamic keys. `settings.use(["key1", "key2"])` returns an object with just
+those keys. `OptionType.SLIDER` takes `markers: number[]`, `default` and optional
+`stickToMarkers`; setting `onChange` runs when the value changes from the settings UI, which
+is where side effects such as refreshing a channel baseline belong. `SelectedChannelStore.getChannelId()`
+returns the current channel id.
 
 ## Stores
 

@@ -4,10 +4,10 @@ Seguimiento de correcciones y mejoras acordadas. Regla: marca `- [x]` solo con
 evidencia de la misma sesión (test que falla sin el cambio y comando ejecutado).
 Una opción por sesión/PR, en el orden listado.
 
-Decisiones tomadas (2026-12-16):
+Decisiones tomadas (2026-12-16, actualizadas 2026-12-17):
 
-- El icono del chat alterna la auto-traducción de mensajes **entrantes**; la salida
-  sigue en ajustes.
+- El icono del chat abre un **modal** con auto-traducción de salida y de entrada; el clic
+  derecho abre un menú rápido con ambas opciones marcables.
 - Avatar del autor: ID de Discord `151008460304023562` (Vencord solo resuelve avatares
   de Discord en `authors`).
 - Proveedor: API key, modelo y endpoint se almacenan **por proveedor**.
@@ -117,16 +117,25 @@ el 2026-12-16. Los ítems 1a, 1b, 2, 3, 5 y 1c se cerraron el 2026-12-17 en la r
 
 ### 2 — Auto-traducción entrante
 
-- Aceptación: con la opción activa, los mensajes visibles se traducen solos; el icono
-  del chat la activa/desactiva; no traduce mensajes propios, ya traducidos o en error;
-  respeta la cola de concurrencia.
+- Aceptación: con la opción activa, solo se traducen automáticamente los mensajes
+  **nuevos** recibidos tras activarla; no traduce el historial cargado, mensajes propios,
+  ya traducidos/en error, descartados ni ya intentados; respeta la cola de concurrencia.
+  El límite de mensajes recientes existentes es explícito (`0–20`, `0` por defecto), se
+  aplica una sola vez al guardar el modal en el canal actual y nunca al hacer scroll o
+  cambiar de canal. El icono del chat abre el modal; el clic derecho ofrece un menú rápido
+  para alternar salida y entrada sin abrirlo.
 - Evidencia (2026-12-17): `core/autoTranslate.ts` (`shouldAutoTranslate`, `isOwnMessage`,
-  `createDismissalStore`), ajuste `autoTranslateIncoming` por defecto `false`,
-  `ui/TranslationAccessory.tsx` dispara con `silent: true` (sin toasts masivos) usando
-  `UserStore.getCurrentUser()?.id` y descarta por contenido/idioma; `ui/ChatBarButton.tsx`
-  alterna `autoTranslateIncoming` y su tooltip usa `targetLanguage`; `autoTranslate` de salida
-  sigue en ajustes. Tests en `tests/unit/autoTranslate.test.ts` (guardas, descarte y wiring);
-  `pnpm verify` + matriz `.vencord` verdes.
+  `createDismissalStore`, `createAttemptedStore`, `createIncomingTracker`,
+  `selectHistoryBatch`, `clampHistoryLimit`), ajuste `autoTranslateIncoming` por defecto
+  `false` con `onChange` que sincroniza la línea base, `incomingHistoryLimit` (slider
+  `0/5/10/15/20`); `ui/TranslationAccessory.tsx` observa el canal, comprueba mensaje nuevo e
+  intentado y dispara con `silent: true`; `ui/ChatBarButton.tsx` abre
+  `ui/AutoTranslateModal.tsx` con `Switch` para salida/entrada y `Select` del límite;
+  `ui/AutoTranslateMenu.tsx` usa `ContextMenuApi.openContextMenu` +
+  `Menu.MenuCheckboxItem` para alternar ambas opciones y abrir el modal; `utils.ts` guarda
+  resultados intentados y ejecuta el lote histórico acotado una sola vez. Tests en
+  `tests/unit/autoTranslate.test.ts` (guardas, tracker, intentados, selección histórica,
+  límite y wiring); `pnpm verify` + matriz `.vencord` verdes.
 
 ### 3 — Catálogo de modelos
 

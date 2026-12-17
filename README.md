@@ -17,9 +17,13 @@ and URLs are replaced by opaque tokens before the request and restored afterward
   presets, plus a custom endpoint).
 - Five entry points: message popover, message context menu, inline translation accessory,
   chat bar button and auto-translate before sending.
-- Opt-in incoming auto-translation: the chat bar button toggles it; own messages, already
-  translated/error messages and dismissed messages are skipped, and automatic failures stay
-  in the accessory instead of raising toasts.
+- Opt-in incoming auto-translation: left-clicking the chat bar button opens an options modal
+  for outgoing/incoming auto-translation and a bounded recent-history limit, while right-click
+  offers quick checkable toggles. Only new incoming messages received after enabling are
+  translated automatically; own messages, loaded history, already translated/error/attempted
+  messages and dismissed messages are skipped, and automatic failures stay in the accessory
+  instead of raising toasts. The optional recent-history batch (0–20, default 0) runs once on
+  saving the modal in the current channel.
 - Model detection in settings: fetches the active provider's chat models with its saved API
   key (sent only in the `Authorization` header), caches the list in memory and lets you pick
   one; daily local token counter plus selected model context/max-output limits.
@@ -107,7 +111,8 @@ pnpm inject                                  # installs this build into Discord
 | Include context | on | Recent channel messages used as tone context |
 | Context messages | 4 | 1–8 |
 | Auto-translate sent messages | off | Uses the outgoing language; adds latency to every send |
-| Auto-translate incoming messages | off | Uses the reading language; the chat bar button toggles it |
+| Auto-translate incoming messages | off | Uses the reading language; only new messages after enabling. Click the chat bar button for options, right-click for quick toggles |
+| Recent messages on enable | 0 | 0–20; when saving the chat bar options modal, translate up to this many existing messages from the current channel once |
 | Detected models | — | “Detect models” lists chat models for the active provider; selecting one sets its model |
 | Daily usage | 0 | Local token counter for today (resets at local midnight) plus the selected model's detected context/max-output limits |
 

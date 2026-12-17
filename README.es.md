@@ -18,9 +18,14 @@ petición y se restauran después.
   y OpenRouter, más endpoint personalizado).
 - Cinco puntos de entrada: popover del mensaje, menú contextual, accesorio inline, botón de
   la barra de chat y auto-traducción antes de enviar.
-- Auto-traducción entrante opcional: el botón de la barra de chat la activa/desactiva; no
-  traduce mensajes propios, ya traducidos/en error o descartados, y los fallos automáticos se
-  muestran solo en el accesorio sin avalancha de avisos.
+- Auto-traducción entrante opcional: el clic izquierdo en el botón de la barra de chat abre un
+  modal de opciones para auto-traducción saliente/entrante y un límite acotado de historial
+  reciente, mientras que el clic derecho ofrece alternancias rápidas marcables. Solo se
+  traducen automáticamente los mensajes nuevos recibidos tras activarla; se omiten mensajes
+  propios, historial cargado, ya traducidos/en error/ya intentados y descartados, y los fallos
+  automáticos se muestran solo en el accesorio sin avalancha de avisos. El lote opcional de
+  mensajes recientes (0–20, 0 por defecto) se ejecuta una sola vez al guardar el modal en el
+  canal actual.
 - Detección de modelos en ajustes: consulta los modelos de chat del proveedor activo con su
   API key (solo en la cabecera `Authorization`), cachea la lista en memoria y permite elegir
   uno; contador diario local de tokens y límites de contexto/máx. salida del modelo elegido.
@@ -110,7 +115,8 @@ la fuente canónica.
 | Incluir contexto | sí | Mensajes recientes como contexto de tono |
 | Mensajes de contexto | 4 | 1–8 |
 | Auto-traducir al enviar | no | Usa el idioma de salida; añade latencia a cada envío |
-| Auto-traducir mensajes recibidos | no | Usa el idioma de lectura; el botón de la barra de chat lo activa/desactiva |
+| Auto-traducir mensajes recibidos | no | Usa el idioma de lectura; solo mensajes nuevos tras activarlo. Clic en el botón de la barra de chat para opciones, clic derecho para alternar rápido |
+| Mensajes recientes al activar | 0 | 0–20; al guardar el modal de la barra de chat, traduce una sola vez hasta esta cantidad de mensajes existentes del canal actual |
 | Modelos detectados | — | “Detectar modelos” lista los modelos de chat del proveedor activo; elegir uno fija su modelo |
 | Consumo diario | 0 | Contador local de tokens de hoy (se reinicia a medianoche local) y límites de contexto/máx. salida del modelo elegido |
 

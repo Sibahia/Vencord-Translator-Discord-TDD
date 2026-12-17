@@ -4,7 +4,7 @@
 
 | Layer | What | Where | Network |
 | --- | --- | --- | --- |
-| Unit | sanitizer, prompt, context, cache, languages, i18n, stylesheet theme tokens, endpoints, credentials/migration, errors, engine, store, scheduler, auto-translate guards, daily usage | `tests/unit` | none |
+| Unit | sanitizer, prompt, context, cache, languages, i18n, stylesheet theme tokens, endpoints, credentials/migration, errors, engine, store, scheduler, auto-translate guards/tracker/history selection/modal-menu wiring, daily usage | `tests/unit` | none |
 | Provider/native | adapter with mocked `fetch`, client cache, model catalog, probe, helper with injected DNS lookup and cache | `tests/unit` | none |
 | Release/installer | deterministic archives, checksums, release workflow assets; PowerShell installer flows with fake payload and CLI, non-interactive branch arguments, rollback, uninstall, dry run, SHA-256 verification | `tests/unit/release.test.ts`, `tests/unit/installer.test.ts` | localhost only for the download tests |
 | Evals (offline) | fixture invariants per prompt and sanitizer | `tests/evals/quality.test.ts` | none |

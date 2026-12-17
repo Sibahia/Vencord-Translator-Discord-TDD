@@ -8,9 +8,15 @@
 
 import { classNameFactory } from "@utils/css";
 import { PluginNative } from "@utils/types";
-import { MessageStore, showToast } from "@webpack/common";
+import { MessageStore, SelectedChannelStore, showToast, UserStore } from "@webpack/common";
 
-import { createDismissalStore } from "./core/autoTranslate";
+import {
+    clampHistoryLimit,
+    createAttemptedStore,
+    createDismissalStore,
+    createIncomingTracker,
+    selectHistoryBatch
+} from "./core/autoTranslate";
 import { createCache } from "./core/cache";
 import { messageContent, selectContext } from "./core/context";
 import { translate as runTranslation } from "./core/engine";
@@ -132,9 +138,97 @@ async function translateText(
 
 const translations = createTranslationStore();
 const dismissals = createDismissalStore();
+const incomingTracker = createIncomingTracker();
+const attemptedMessages = createAttemptedStore();
 
 export const subscribeTranslations = translations.subscribe;
 export const getTranslationState = translations.get;
+
+export function syncIncomingTracking(): boolean {
+    const enabled = Boolean(settings.store.autoTranslateIncoming);
+    incomingTracker.setEnabled(enabled);
+    return enabled;
+}
+
+/** Captures the channel's current newest message once per enable cycle. */
+export function observeIncomingChannel(channelId: string | undefined): void {
+    if (!channelId || !syncIncomingTracking()) return;
+    incomingTracker.observeChannel(channelId, channelMessages(channelId));
+}
+
+export function isNewIncomingMessage(message: TranslateTarget): boolean {
+    return incomingTracker.isNewMessage(message);
+}
+
+export function isAutoTranslateAttempted(messageId: string): boolean {
+    return attemptedMessages.has(messageId);
+}
+
+export function warnMissingProviderApiKey(): void {
+    if (hasProviderApiKey()) return;
+    showToast({ text: tr("toast.missingApiKey"), variant: "critical" });
+}
+
+export function setAutoTranslateOutgoing(enabled: boolean): void {
+    settings.store.autoTranslate = enabled;
+    if (enabled) warnMissingProviderApiKey();
+}
+
+export function setAutoTranslateIncoming(enabled: boolean): void {
+    settings.store.autoTranslateIncoming = enabled;
+    syncIncomingTracking();
+    if (enabled) {
+        observeIncomingChannel(SelectedChannelStore.getChannelId());
+        warnMissingProviderApiKey();
+    }
+}
+
+/** Keeps the channel baseline in sync when changed from the settings page. */
+export function onAutoTranslateIncomingSettingChanged(): void {
+    if (!syncIncomingTracking()) return;
+    observeIncomingChannel(SelectedChannelStore.getChannelId());
+}
+
+export interface AutoTranslatePreferences {
+    autoTranslate: boolean;
+    autoTranslateIncoming: boolean;
+    incomingHistoryLimit: number;
+}
+
+export function saveAutoTranslatePreferences(preferences: AutoTranslatePreferences): void {
+    settings.store.autoTranslate = preferences.autoTranslate;
+    settings.store.autoTranslateIncoming = preferences.autoTranslateIncoming;
+    const limit = clampHistoryLimit(preferences.incomingHistoryLimit);
+    settings.store.incomingHistoryLimit = limit;
+
+    syncIncomingTracking();
+    if (!preferences.autoTranslateIncoming) return;
+
+    const channelId = SelectedChannelStore.getChannelId();
+    observeIncomingChannel(channelId);
+    if (channelId && limit > 0) translateIncomingHistory(channelId, limit);
+    if (preferences.autoTranslate || preferences.autoTranslateIncoming) warnMissingProviderApiKey();
+}
+
+function translateIncomingHistory(channelId: string, limit: number): void {
+    const targetLanguage = targetLanguageFor("incoming", settings.store);
+    const messages = channelMessages(channelId).filter((message): message is TranslateTarget =>
+        typeof message.id === "string" && typeof message.channel_id === "string"
+    );
+    const batch = selectHistoryBatch(messages, {
+        currentUserId: UserStore.getCurrentUser()?.id,
+        targetLanguage,
+        limit,
+        getState: (messageId, content) => translations.get(messageId, content, targetLanguage),
+        isDismissed: (messageId, content, language) => dismissals.isDismissed(messageId, content, language),
+        isAttempted: messageId => attemptedMessages.has(messageId)
+    });
+
+    for (const message of batch) {
+        attemptedMessages.mark(message.id);
+        void translateMessage(message, { silent: true });
+    }
+}
 
 export function isTranslationDismissed(messageId: string, content: string, targetLanguage: string): boolean {
     return dismissals.isDismissed(messageId, content, targetLanguage);
@@ -166,6 +260,7 @@ export async function translateMessage(
     const text = messageContent(message);
     if (!text) return;
 
+    attemptedMessages.mark(message.id);
     dismissals.forget(message.id);
     const targetLanguage = targetLanguageFor("incoming", settings.store);
     translations.publish(message.id, { status: "loading", content: text, targetLanguage });
