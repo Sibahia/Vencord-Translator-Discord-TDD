@@ -14,7 +14,7 @@ function recorder(reply: (user: string) => string) {
         calls,
         provider: async ({ system, user }: { system: string; user: string }) => {
             calls.push({ system, user });
-            return reply(user);
+            return { content: reply(user) };
         }
     };
 }
@@ -65,6 +65,79 @@ describe("engine", () => {
         expect(second.translation).toBe("hola");
     });
 
+    it("deduplicates identical concurrent requests into one provider call", async () => {
+        let release!: (result: { content: string; }) => void;
+        let calls = 0;
+        const provider = async () => {
+            calls++;
+            return await new Promise<{ content: string; }>(resolve => { release = resolve; });
+        };
+        const deps = { provider, cache: freshCache(), createNonce: () => nonce };
+        const input = { text: "hello", targetLanguage: "es", namespace: "groq:m" };
+
+        const first = translate(deps, input);
+        const second = translate(deps, input);
+        expect(calls).toBe(1);
+
+        release({ content: jsonReply("hola") });
+        const [a, b] = await Promise.all([first, second]);
+        expect(a.translation).toBe("hola");
+        expect(b.translation).toBe("hola");
+        expect(a).not.toBe(b);
+        expect(a.cached).toBe(false);
+        expect(b.cached).toBe(false);
+        expect(calls).toBe(1);
+
+        const third = await translate(deps, input);
+        expect(third.cached).toBe(true);
+        expect(calls).toBe(1);
+    });
+
+    it("clears the in-flight entry after a failure so retries make a new request", async () => {
+        let calls = 0;
+        let release!: (result: { content: string; }) => void;
+        let fail!: (error: unknown) => void;
+        const provider = async () => {
+            calls++;
+            if (calls === 1) {
+                return await new Promise<{ content: string; }>((resolve, reject) => {
+                    release = resolve;
+                    fail = reject;
+                });
+            }
+            return { content: jsonReply("hola") };
+        };
+        const deps = { provider, cache: freshCache(), createNonce: () => nonce };
+        const input = { text: "hello", targetLanguage: "es" };
+
+        const a = translate(deps, input);
+        const b = translate(deps, input);
+        fail(new TranslationError("server", { status: 500 }));
+        await expect(a).rejects.toMatchObject({ kind: "server" });
+        await expect(b).rejects.toMatchObject({ kind: "server" });
+        expect(release).toBeTypeOf("function");
+
+        await expect(translate(deps, input)).resolves.toMatchObject({ translation: "hola" });
+        expect(calls).toBe(2);
+    });
+
+    it("does not share a request carrying an abort signal", async () => {
+        let calls = 0;
+        const provider = async () => {
+            calls++;
+            await Promise.resolve();
+            return { content: jsonReply("hola") };
+        };
+        const deps = { provider, cache: freshCache(), createNonce: () => nonce };
+        const signal = { aborted: false };
+
+        await Promise.all([
+            translate(deps, { text: "hello", targetLanguage: "es", signal }),
+            translate(deps, { text: "hello", targetLanguage: "es", signal })
+        ]);
+        expect(calls).toBe(2);
+    });
+
     it("does not share results across provider namespaces", async () => {
         const { calls, provider } = recorder(() => jsonReply("hola"));
         const deps = {
@@ -103,6 +176,78 @@ describe("engine", () => {
             .rejects.toMatchObject({ kind: "bad-response" });
         await expect(translate(deps, { text: "abcdef", targetLanguage: "es" }))
             .rejects.toMatchObject({ kind: "too-long" });
+    });
+
+    it("reports provider usage once and never on cache hits", async () => {
+        const usages: Array<{ inputTokens: number; outputTokens: number; totalTokens: number; }> = [];
+        const provider = async () => ({
+            content: jsonReply("hola"),
+            usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 }
+        });
+        const deps = {
+            provider,
+            cache: freshCache(),
+            createNonce: () => nonce,
+            onUsage: (usage: { inputTokens: number; outputTokens: number; totalTokens: number; }) => {
+                usages.push(usage);
+            }
+        };
+        const input = { text: "hello", targetLanguage: "es" };
+
+        await translate(deps, input);
+        const cached = await translate(deps, input);
+
+        expect(usages).toEqual([{ inputTokens: 8, outputTokens: 2, totalTokens: 10 }]);
+        expect(cached.cached).toBe(true);
+    });
+
+    it("reports usage once for deduplicated concurrent calls", async () => {
+        let release!: (result: { content: string; usage: { inputTokens: number; outputTokens: number; totalTokens: number; }; }) => void;
+        let calls = 0;
+        const provider = async () => {
+            calls++;
+            return await new Promise<{ content: string; usage: { inputTokens: number; outputTokens: number; totalTokens: number; }; }>(
+                resolve => { release = resolve; }
+            );
+        };
+        let usageCalls = 0;
+        const deps = {
+            provider,
+            cache: freshCache(),
+            createNonce: () => nonce,
+            onUsage: () => { usageCalls++; }
+        };
+        const input = { text: "hello", targetLanguage: "es" };
+
+        const first = translate(deps, input);
+        const second = translate(deps, input);
+        release({
+            content: jsonReply("hola"),
+            usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 }
+        });
+        await Promise.all([first, second]);
+
+        expect(calls).toBe(1);
+        expect(usageCalls).toBe(1);
+    });
+
+    it("routes the provider call through the injected scheduler", async () => {
+        const { provider } = recorder(() => jsonReply("hola"));
+        let scheduled = 0;
+        const scheduler = {
+            schedule: async <T>(task: () => Promise<T>): Promise<T> => {
+                scheduled++;
+                return await task();
+            }
+        };
+
+        const result = await translate(
+            { provider, cache: freshCache(), scheduler },
+            { text: "hello", targetLanguage: "es" }
+        );
+
+        expect(result.translation).toBe("hola");
+        expect(scheduled).toBe(1);
     });
 
     it("propagates provider errors unchanged", async () => {

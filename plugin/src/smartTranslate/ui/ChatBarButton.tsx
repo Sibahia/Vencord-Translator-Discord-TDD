@@ -6,13 +6,13 @@
 import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
 import { classes } from "@utils/misc";
 import { IconComponent } from "@utils/types";
-import { showToast } from "@webpack/common";
+import { useEffect } from "@webpack/common";
 
 import { resolveLocale, t } from "../core/i18n";
-import { languageLabel } from "../core/languages";
-import { activeProviderSettings, type CredentialStore } from "../providers/credentials";
 import { settings } from "../settings";
-import { cl } from "../utils";
+import { cl, observeIncomingChannel } from "../utils";
+import { openAutoTranslateModal } from "./AutoTranslateModal";
+import { openAutoTranslateContextMenu } from "./AutoTranslateMenu";
 
 export const SmartTranslateIcon: IconComponent = ({ height = 20, width = 20, className }) => (
     <svg
@@ -28,33 +28,27 @@ export const SmartTranslateIcon: IconComponent = ({ height = 20, width = 20, cla
     </svg>
 );
 
-export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }) => {
-    const { autoTranslate, uiLanguage, outgoingLanguage } = settings.use([
+export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat, channel }) => {
+    const { autoTranslate, autoTranslateIncoming, uiLanguage } = settings.use([
         "autoTranslate",
-        "uiLanguage",
-        "outgoingLanguage"
+        "autoTranslateIncoming",
+        "uiLanguage"
     ]);
+
+    useEffect(() => {
+        if (isMainChat) observeIncomingChannel(channel?.id);
+    }, [autoTranslateIncoming, channel?.id, isMainChat]);
 
     if (!isMainChat) return null;
 
     const locale = resolveLocale(uiLanguage);
-    const outgoing = languageLabel(outgoingLanguage, locale);
+    const autoEnabled = Boolean(autoTranslate || autoTranslateIncoming);
 
     return (
         <ChatBarButton
-            tooltip={t(locale, autoTranslate ? "chatButton.tooltipOn" : "chatButton.tooltipOff", {
-                language: outgoing
-            })}
-            onClick={() => {
-                settings.store.autoTranslate = !autoTranslate;
-
-                if (!activeProviderSettings(settings.store as unknown as CredentialStore).apiKey) {
-                    showToast({
-                        text: t(locale, "toast.missingApiKey"),
-                        variant: "critical"
-                    });
-                }
-            }}
+            tooltip={t(locale, "chatButton.tooltip")}
+            onClick={openAutoTranslateModal}
+            onContextMenu={openAutoTranslateContextMenu}
             buttonProps={{
                 // Do not pass onMouseLeave here: it would override Vencord's Tooltip handler.
                 onMouseMove: event => {
@@ -64,7 +58,7 @@ export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }
                 }
             }}
         >
-            <SmartTranslateIcon className={cl({ "auto-translate": autoTranslate })} />
+            <SmartTranslateIcon className={cl({ "auto-translate": autoEnabled })} />
             <span aria-hidden="true" className={cl("sparkle", "sparkle-1")}>✦</span>
             <span aria-hidden="true" className={cl("sparkle", "sparkle-2")}>✦</span>
             <span aria-hidden="true" className={cl("sparkle", "sparkle-3")}>✦</span>

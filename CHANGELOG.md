@@ -15,17 +15,36 @@ All notable changes to this project are documented here. Format based on
   to the active provider on first start.
 - API key field with an in-field eye button to show or hide the key, following Discord's
   native input styling and localized labels.
+- Incoming auto-translation (`autoTranslateIncoming`, off by default) triggered from the
+  translation accessory with own-message, existing-state, per-content-target dismissal,
+  attempted-message and new-after-baseline guards; loaded history is never translated
+  automatically and automatic failures stay in the accessory without toast spam.
+- Chat bar options modal (left click) for outgoing and incoming auto-translation plus a
+  bounded recent-history limit (`incomingHistoryLimit`, 0–20, default 0, applied once on save
+  in the current channel) and a right-click quick menu with checkable toggles for both modes.
+- Model catalog in settings: “Detect models” fetches the active provider's chat models from
+  the derived `GET /models` endpoint, sends the API key only in `Authorization`, caches the
+  list in memory and lets the user pick one for the active provider.
+- Token usage from the provider is reported to a local daily counter in settings (resets on
+  local calendar day change) alongside the selected model's detected context window and max
+  output tokens.
+- In-flight deduplication and reusable provider clients (`1a`), a bounded FIFO scheduler with
+  429 retries (`1b`), and a 30-second DNS cache for validated public resolutions
+  (`core/dnsCache.ts`, used by the native helper) (`1c`).
 
 ### Changed
 
+- Prompt compacted from 7 to 5 rules (system prompt 653 → 556 characters; average eval
+  prompt 892 → 795 characters) and `max_tokens` is now derived per request from the prompt
+  size, clamped to 256–1024, instead of a fixed 1024 ceiling.
 - Translation accessory is now a neutral card built only from Discord semantic tokens
   (`--background-base-low`, `--border-subtle`, `--text-default`): uniform 8px border with no
   coloured accent bar, language label on `--background-tertiary`/`--text-muted`, and Original,
   Dismiss and Retry sharing one filled secondary-button style with a 0.15s hover transition.
 - Chat bar button rebuilt as a self-contained layered effect: compact rotating pastel aura,
-  subtle cursor spotlight and hover sparkles. It only lights up while auto-translation is on and
-  keeps the icon on `--interactive-normal`/`--interactive-hover`/`--interactive-active`, like
-  Discord's native buttons.
+  subtle cursor spotlight and hover sparkles. It lights up while either auto-translation mode is
+  on and keeps the icon on `--interactive-normal`/`--interactive-hover`/`--interactive-active`,
+  like Discord's native buttons. Left click opens options; right click shows quick toggles.
 
 ### Fixed
 

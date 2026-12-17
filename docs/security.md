@@ -22,7 +22,9 @@ Discord message ──► renderer (Vencord) ──► endpoint (Groq/Gemini/cus
 Changing the endpoint sends the key to that host. Mitigations: HTTPS is required; the
 settings UI shows a warning when the active provider's endpoint is not one of the known
 providers; keys, endpoints and models are scoped per provider and legacy values migrate only
-to the active provider; the key is never logged or included in error messages.
+to the active provider; the key is never logged or included in error messages. Model
+detection derives `GET /models` from the active endpoint, rejects credentials in the URL,
+strips query data, and sends the key only in the `Authorization` header, never in the URL.
 
 ### 2. Prompt injection from channel context
 
@@ -30,17 +32,26 @@ Context messages are untrusted. The system prompt delimiters separate context fr
 message and explicitly instruct the model to treat context as data. Only the target message is
 translated, and the output is treated as text, never as executable content.
 
+Automatic incoming translation only sends new messages received after the channel baseline was
+observed; loading old history never triggers requests. The optional recent-history batch is
+bounded to 20 messages, runs once on an explicit modal save in the current channel, and skips
+own, empty, dismissed, already attempted or already translated messages, limiting accidental
+token spend.
+
 ### 3. SSRF through the native fetch proxy
 
 `native.ts` only forwards `https:` URLs, rejects credentials in the URL and rejects loopback,
 link-local and private address ranges. Before the request it resolves the hostname with
 `node:dns` and rejects the call if any resolved address is private, loopback, link-local,
-CGNAT, multicast or reserved. Redirects are disabled and a timeout is applied. It returns
-status and body only, never headers.
+CGNAT, multicast or reserved. Validated public address lists are cached for 30 seconds
+(`core/dnsCache.ts`, `DNS_CACHE_TTL_MS`); cache hits are revalidated against the same address
+policy, and private or failed lookups are never cached. Redirects are disabled and a timeout
+is applied. It returns status and body only, never headers.
 
 Residual risk: the validated address list and the address `fetch` connects to are resolved
-separately (DNS rebinding). Pinning the address would need a custom dispatcher, which this
-plugin does not ship; the renderer cannot resolve DNS, so the window is narrow but real.
+separately (DNS rebinding). The short cache does not change that window; pinning the address
+would need a custom dispatcher, which this plugin does not ship. The renderer cannot resolve
+DNS, so the window is narrow but real.
 
 ### 4. Sensitive data in logs
 
@@ -77,7 +88,8 @@ not shipped yet.
 - Scheme must be `https:`.
 - Host must not be loopback, link-local, private, CGNAT, multicast or reserved. The renderer
   cannot resolve DNS, so the native helper resolves the hostname first and rejects the request
-  when any address is private.
+  when any address is private. Only validated public results are cached, for 30 seconds, and
+  each cache hit is revalidated before fetching.
 - The known-provider hosts are `api.groq.com`, `generativelanguage.googleapis.com`,
   `openrouter.ai` and `api.openai.com`. Custom hosts are allowed for self-hosters; the
   settings UI warns with the exact host that will receive the API key.

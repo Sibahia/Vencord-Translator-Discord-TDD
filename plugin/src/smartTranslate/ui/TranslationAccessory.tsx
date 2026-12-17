@@ -4,8 +4,9 @@
  */
 
 import type { Message } from "@vencord/discord-types";
-import { Parser, useEffect, useState } from "@webpack/common";
+import { Parser, UserStore, useEffect, useState } from "@webpack/common";
 
+import { isOwnMessage, shouldAutoTranslate } from "../core/autoTranslate";
 import { messageContent } from "../core/context";
 import { userMessageFor } from "../core/errors";
 import { resolveLocale, t } from "../core/i18n";
@@ -14,26 +15,87 @@ import { settings } from "../settings";
 
 import {
     cl,
-    clearTranslation,
+    dismissTranslation,
     getTranslationState,
+    hasProviderApiKey,
+    isAutoTranslateAttempted,
+    isNewIncomingMessage,
+    isTranslationDismissed,
+    observeIncomingChannel,
     retryTranslation,
-    subscribeTranslations
+    subscribeTranslations,
+    syncIncomingTracking,
+    translateMessage
 } from "../utils";
 import { SmartTranslateIcon } from "./ChatBarButton";
 
 export function TranslationAccessory({ message }: { message: Message; }) {
     const [, bump] = useState(0);
     const [showOriginal, setShowOriginal] = useState(false);
-    const { uiLanguage, targetLanguage } = settings.use(["uiLanguage", "targetLanguage"]);
+    const {
+        uiLanguage,
+        targetLanguage,
+        autoTranslateIncoming,
+        provider,
+        groqApiKey,
+        geminiApiKey,
+        openrouterApiKey,
+        customApiKey
+    } = settings.use([
+        "uiLanguage",
+        "targetLanguage",
+        "autoTranslateIncoming",
+        "provider",
+        "groqApiKey",
+        "geminiApiKey",
+        "openrouterApiKey",
+        "customApiKey"
+    ]);
 
     useEffect(() => subscribeTranslations(() => bump(version => version + 1)), []);
 
     const locale = resolveLocale(uiLanguage);
-    const state = getTranslationState(message.id, messageContent(message), targetLanguage);
+    const content = messageContent(message);
+    const state = getTranslationState(message.id, content, targetLanguage);
+
+    useEffect(() => {
+        const enabled = syncIncomingTracking();
+        if (enabled) observeIncomingChannel(message.channel_id);
+
+        if (!shouldAutoTranslate({
+            enabled,
+            hasApiKey: hasProviderApiKey(),
+            own: isOwnMessage(message, UserStore.getCurrentUser()?.id),
+            content,
+            targetLanguage,
+            state,
+            dismissed: isTranslationDismissed(message.id, content, targetLanguage),
+            attempted: isAutoTranslateAttempted(message.id),
+            incomingNew: isNewIncomingMessage(message)
+        })) return;
+
+        void translateMessage(message, { silent: true });
+    }, [
+        autoTranslateIncoming,
+        content,
+        message.id,
+        message.channel_id,
+        state?.status,
+        targetLanguage,
+        provider,
+        groqApiKey,
+        geminiApiKey,
+        openrouterApiKey,
+        customApiKey
+    ]);
+
     if (!state) return null;
 
     const dismiss = (
-        <button className={cl("badge", "badge-interactive")} onClick={() => clearTranslation(message.id)}>
+        <button
+            className={cl("badge", "badge-interactive")}
+            onClick={() => dismissTranslation(message.id, content, targetLanguage)}
+        >
             {t(locale, "accessory.dismiss")}
         </button>
     );
@@ -95,7 +157,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
                 )
                 : null}
             {showOriginal
-                ? <span className={cl("original")}>{Parser.parse(messageContent(message))}</span>
+                ? <span className={cl("original")}>{Parser.parse(content)}</span>
                 : null}
         </span>
     );

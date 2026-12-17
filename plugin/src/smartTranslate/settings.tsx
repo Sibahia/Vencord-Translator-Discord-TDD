@@ -5,8 +5,13 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
-import { OptionType, type PluginSettingStringDef } from "@utils/types";
+import {
+    OptionType,
+    type PluginSettingNumberDef,
+    type PluginSettingStringDef
+} from "@utils/types";
 
+import { HISTORY_LIMIT_OPTIONS } from "./core/autoTranslate";
 import { endpointHost, isKnownEndpoint } from "./core/endpoints";
 import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { LANGUAGES, languageLabel } from "./core/languages";
@@ -17,7 +22,9 @@ import {
     type CredentialStore
 } from "./providers/credentials";
 import { ApiKeyField } from "./ui/ApiKeyField";
-import { cl, testConnection } from "./utils";
+import { ModelCatalog } from "./ui/ModelCatalog";
+import { UsageSummary } from "./ui/UsageSummary";
+import { cl, onAutoTranslateIncomingSettingChanged, testConnection } from "./utils";
 
 function currentLocale(): Locale {
     return resolveLocale(settings.store.uiLanguage);
@@ -80,6 +87,26 @@ function hiddenCredentialSetting(field: CredentialField): PluginSettingStringDef
         default: "",
         hidden: true,
         ...(field === "apiKey" ? { componentProps: { type: "password" } } : {})
+    };
+}
+
+function hiddenInternalString(defaultValue = ""): PluginSettingStringDef {
+    return {
+        type: OptionType.STRING,
+        displayName: "Internal",
+        description: "Internal SmartTranslate state.",
+        default: defaultValue,
+        hidden: true
+    };
+}
+
+function hiddenInternalNumber(): PluginSettingNumberDef {
+    return {
+        type: OptionType.NUMBER,
+        displayName: "Internal",
+        description: "Internal SmartTranslate state.",
+        default: 0,
+        hidden: true
     };
 }
 
@@ -177,6 +204,10 @@ export const settings = definePluginSettings({
     openrouterModel: credentialSetting("openrouter", "model"),
     customEndpoint: credentialSetting("custom", "endpoint"),
     customModel: credentialSetting("custom", "model"),
+    modelCatalog: {
+        type: OptionType.COMPONENT,
+        component: ModelCatalog
+    },
     endpointWarning: {
         type: OptionType.COMPONENT,
         component: EndpointWarning
@@ -247,7 +278,43 @@ export const settings = definePluginSettings({
             return tr("settings.autoTranslate.description");
         },
         default: false
-    }
+    },
+    autoTranslateIncoming: {
+        type: OptionType.BOOLEAN,
+        get displayName() {
+            return tr("settings.autoTranslateIncoming.displayName");
+        },
+        get description() {
+            return tr("settings.autoTranslateIncoming.description");
+        },
+        default: false,
+        onChange() {
+            onAutoTranslateIncomingSettingChanged();
+        }
+    },
+    incomingHistoryLimit: {
+        type: OptionType.SLIDER,
+        get displayName() {
+            return tr("settings.incomingHistoryLimit.displayName");
+        },
+        get description() {
+            return tr("settings.incomingHistoryLimit.description");
+        },
+        markers: [...HISTORY_LIMIT_OPTIONS],
+        default: 0,
+        stickToMarkers: true,
+        hidden() {
+            return !this.store.autoTranslateIncoming;
+        }
+    },
+    usageSummary: {
+        type: OptionType.COMPONENT,
+        component: UsageSummary
+    },
+    usageDate: hiddenInternalString(),
+    usageInputTokens: hiddenInternalNumber(),
+    usageOutputTokens: hiddenInternalNumber(),
+    usageTotalTokens: hiddenInternalNumber()
 }, {
     contextMessages: {
         hidden() {

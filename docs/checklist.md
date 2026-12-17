@@ -1,6 +1,6 @@
 # Checklist
 
-Estado verificado: 2026-12-15 · versión `0.3.0` · pin de Vencord `a2725546`.
+Estado verificado: 2026-12-17 · versión `0.3.0` · pin de Vencord `a2725546`.
 
 Regla: marca `- [x]` solo con evidencia de la misma sesión (comando ejecutado o
 `path:line`). Porcentaje de bloque = ítems marcados / ítems totales; global = suma
@@ -37,7 +37,8 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 - [x] `messagePopoverButton`, `contextMenus["message"]`, `renderMessageAccessory`,
       `chatBarButton` y `onBeforeMessageSend` registrados (`index.tsx:41-81`).
 - [x] Traducción de la selección de texto desde el menú contextual (`index.tsx:19-39`).
-- [x] Ajustes: proveedor, API key, endpoint/modelo, idioma destino, contexto y auto-traducción.
+- [x] Ajustes: proveedor, API key, endpoint/modelo, idioma destino, contexto, auto-traducción entrante/saliente, límite de historial reciente, catálogo de modelos y consumo diario.
+- [x] Botón de la barra de chat: clic izquierdo abre el modal de auto-traducción (salida/entrada y límite 0–20) y clic derecho un menú rápido con ambas opciones marcables.
 - [x] Botón **Test connection** (`settings.tsx:41-48`).
 - [x] Helper nativo HTTPS-only, sin redirects, sin hosts privados y con timeout (`native.ts`).
 - [x] Accesorio con estados loading/ready/error, original opcional, descartar y Retry.
@@ -58,13 +59,13 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 ## 5. Pruebas y cobertura — 15 %
 
-- [x] Suite única verde sin red: 274 pasados, 12 skipped (live).
+- [x] Suite única verde sin red: 356 pasados, 12 skipped (live).
 - [x] `pnpm typecheck` sin errores.
 - [x] `pnpm lint:repo` sin warnings.
 - [x] Tests adversariales de fixtures y `native.ts` sin Electron.
 - [x] Guards de eficiencia: payload, número de mensajes, truncado y "cache hit no llama".
 - [x] Umbrales 85 % líneas/funciones y 80 % ramas configurados.
-- [x] Cobertura medida: 97,9 % líneas, 91,1 % ramas, 94,9 % funciones, 95,9 % sentencias.
+- [x] Cobertura medida: 98,67 % líneas, 92,17 % ramas, 95,71 % funciones, 96,71 % sentencias.
 - [x] Evals offline dentro de `pnpm test`; live fuera de PRs.
 - [x] Invariantes de repositorio (AGENTS.md, pin, cero dependencias, pureza de `core/`).
 - [x] Sin dependencias de runtime ni inferencia local.
@@ -104,11 +105,12 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 ## 9. Verificación local contra Vencord — 5 %
 
-- [x] `pnpm test:ts` verde en `.vencord/` (2026-12-14, 40 s).
-- [x] `pnpm lint` verde en `.vencord/` (2026-12-14, 10 s).
+- [x] `pnpm test:ts` verde en `.vencord/` (2026-12-17).
+- [x] `pnpm lint` verde en `.vencord/` (2026-12-17).
 - [x] Checkout en el commit pin `a2725546` (`pnpm sync`).
 - [x] Copia sincronizada igual a `plugin/src/smartTranslate`.
-- [x] `pnpm buildStandalone --dev` verde con el plugin dentro (5 s).
+- [x] `pnpm buildStandalone --dev` verde con el plugin dentro (2026-12-17).
+- [x] Prueba manual en Discord (2026-12-17): modal de opciones, menú rápido con clic derecho, auto-traducción solo de mensajes nuevos, historial acotado una vez y sin retraducción automática.
 
 ## Deuda abierta
 

@@ -17,6 +17,18 @@ and URLs are replaced by opaque tokens before the request and restored afterward
   presets, plus a custom endpoint).
 - Five entry points: message popover, message context menu, inline translation accessory,
   chat bar button and auto-translate before sending.
+- Opt-in incoming auto-translation: left-clicking the chat bar button opens an options modal
+  for outgoing/incoming auto-translation and a bounded recent-history limit, while right-click
+  offers quick checkable toggles. Only new incoming messages received after enabling are
+  translated automatically; own messages, loaded history, already translated/error/attempted
+  messages and dismissed messages are skipped, and automatic failures stay in the accessory
+  instead of raising toasts. The optional recent-history batch (0–20, default 0) runs once on
+  saving the modal in the current channel.
+- Model detection in settings: fetches the active provider's chat models with its saved API
+  key (sent only in the `Authorization` header), caches the list in memory and lets you pick
+  one; daily local token counter plus selected model context/max-output limits.
+- Identical concurrent translations share one request; a bounded FIFO queue (2 concurrent)
+  retries 429 responses with backoff, and validated DNS results are cached for 30 seconds.
 - Discord syntax preservation: code blocks, inline code, mentions, custom emojis, URLs.
 - Bounded context (configurable message count and per-message truncation) with an
   in-memory LRU cache; edits invalidate the cached entry.
@@ -85,6 +97,26 @@ pnpm inject                                  # installs this build into Discord
 
 `src/userplugins` is gitignored upstream, so this repository remains the canonical source.
 
+## Automatic translation
+
+The SmartTranslate icon in the chat bar controls both automatic modes:
+
+- **Left click** opens the options modal. Enable or disable outgoing and incoming automatic
+  translation, and choose how many recent existing messages to translate (0, 5, 10, 15 or 20;
+  default 0). Click **Save** to apply.
+- **Right click** opens a quick menu with checkable toggles for outgoing and incoming automatic
+  translation, plus **More options…** to open the modal. Quick toggles apply immediately and do
+  not launch the recent-history batch.
+
+Incoming automatic translation only covers messages received after the mode is enabled. Messages
+already loaded in the channel (including after scrolling or switching channels) are skipped, as
+are your own messages, empty messages, and messages that already have a translation, an error,
+were dismissed or were already attempted. A historical batch runs only when you explicitly save
+the modal with a limit above 0: it translates up to that many eligible messages from the current
+channel once. Failed or dismissed automatic attempts are not retried automatically; use
+**Retry** or translate the message manually. The icon lights up while either automatic mode is
+enabled, and enabling a mode without an API key shows a warning toast.
+
 ## Configuration
 
 | Setting | Default | Notes |
@@ -99,6 +131,10 @@ pnpm inject                                  # installs this build into Discord
 | Include context | on | Recent channel messages used as tone context |
 | Context messages | 4 | 1–8 |
 | Auto-translate sent messages | off | Uses the outgoing language; adds latency to every send |
+| Auto-translate incoming messages | off | Uses the reading language; only new messages after enabling. Click the chat bar button for options, right-click for quick toggles |
+| Recent messages on enable | 0 | 0–20; when saving the chat bar options modal, translate up to this many existing messages from the current channel once |
+| Detected models | — | “Detect models” lists chat models for the active provider; selecting one sets its model |
+| Daily usage | 0 | Local token counter for today (resets at local midnight) plus the selected model's detected context/max-output limits |
 
 API key, endpoint override and model override are stored separately per provider; switching
 provider restores that provider's values. Settings from older versions are migrated to the
@@ -122,7 +158,9 @@ Verification against Vencord is documented in [docs/testing.md](docs/testing.md)
 
 - Message content is sent to the configured translation endpoint only.
 - No analytics, no telemetry, no remote logging.
-- The cache lives in memory and is discarded when Discord restarts.
+- Translation cache, detected model lists and the DNS cache live in memory and are discarded
+  when Discord restarts. The daily token counter stores only day + token counts in plugin
+  settings, never message content.
 - The plugin never logs prompts, message content or API keys.
 
 ## License

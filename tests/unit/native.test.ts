@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { request, type NativeDeps, type NativeRequest } from "../../plugin/src/smartTranslate/native";
+import {
+    createDnsCache,
+    DNS_CACHE_TTL_MS,
+    type DnsCache
+} from "@core/dnsCache";
+import {
+    request,
+    type NativeDeps,
+    type NativeRequest
+} from "../../plugin/src/smartTranslate/native";
 
 function response(options: { status?: number; body?: string; retryAfter?: string | null; } = {}) {
     return {
@@ -21,9 +30,9 @@ function stubFetch(implementation: (input: URL, init: RequestInit) => Promise<Re
 const supported = { url: "https://api.example.com/v1/chat/completions", body: "{}" };
 const publicLookup = async () => ["93.184.216.34"];
 
-/** Every test resolves to a public address unless it injects its own lookup. */
+/** Every test resolves to a public address and bypasses the shared DNS cache. */
 function call(options: NativeRequest, deps: NativeDeps = { lookup: publicLookup }) {
-    return request(null, options, deps);
+    return request(null, options, { dnsCache: null, ...deps });
 }
 
 afterEach(() => {
@@ -250,6 +259,108 @@ describe("resolved addresses", () => {
         ).resolves.toMatchObject({ status: 204 });
         expect(seen).toEqual(["2001:4860:4860::8888"]);
         expect(mock).toHaveBeenCalledOnce();
+    });
+});
+
+describe("DNS cache", () => {
+    it("uses a short TTL and reuses a public resolution within it", async () => {
+        let clock = 1_000;
+        const cache = createDnsCache({ now: () => clock });
+        let lookups = 0;
+        const lookup = async () => {
+            lookups++;
+            return ["93.184.216.34"];
+        };
+        const mock = stubFetch(async () => response({ status: 204 }));
+
+        expect(DNS_CACHE_TTL_MS).toBeLessThanOrEqual(60_000);
+        await expect(call(supported, { lookup, dnsCache: cache })).resolves.toMatchObject({ status: 204 });
+        await expect(call(supported, { lookup, dnsCache: cache })).resolves.toMatchObject({ status: 204 });
+        expect(lookups).toBe(1);
+
+        clock += DNS_CACHE_TTL_MS - 1;
+        await call(supported, { lookup, dnsCache: cache });
+        expect(lookups).toBe(1);
+
+        clock += 1;
+        await call(supported, { lookup, dnsCache: cache });
+        expect(lookups).toBe(2);
+        expect(mock).toHaveBeenCalledTimes(4);
+    });
+
+    it("never caches private or failed resolutions", async () => {
+        const cache = createDnsCache();
+        let mode: "private" | "fail" | "public" = "private";
+        let lookups = 0;
+        const lookup = async () => {
+            lookups++;
+            if (mode === "fail") throw new Error("ENOTFOUND");
+            return mode === "private" ? ["10.0.0.5"] : ["93.184.216.34"];
+        };
+        const mock = stubFetch(async () => response({ status: 204 }));
+
+        await expect(call(supported, { lookup, dnsCache: cache })).resolves.toMatchObject({ error: "TypeError" });
+        mode = "fail";
+        await expect(call(supported, { lookup, dnsCache: cache })).resolves.toMatchObject({ error: "TypeError" });
+        expect(mock).not.toHaveBeenCalled();
+
+        mode = "public";
+        await expect(call(supported, { lookup, dnsCache: cache })).resolves.toMatchObject({ status: 204 });
+        await expect(call(supported, { lookup, dnsCache: cache })).resolves.toMatchObject({ status: 204 });
+        expect(lookups).toBe(3);
+        expect(mock).toHaveBeenCalledTimes(2);
+    });
+
+    it("revalidates cached addresses before fetching", async () => {
+        let lookups = 0;
+        const poisoned: DnsCache = {
+            get: () => ["192.168.1.5"],
+            set: () => { throw new Error("must not write a private list"); }
+        };
+        const mock = stubFetch(async () => response({ status: 204 }));
+
+        await expect(call(supported, {
+            lookup: async () => {
+                lookups++;
+                return ["93.184.216.34"];
+            },
+            dnsCache: poisoned
+        })).resolves.toMatchObject({ error: "TypeError" });
+
+        expect(lookups).toBe(0);
+        expect(mock).not.toHaveBeenCalled();
+    });
+
+    it("can be disabled and never stores empty or zero-TTL entries", async () => {
+        let lookups = 0;
+        const lookup = async () => {
+            lookups++;
+            return ["93.184.216.34"];
+        };
+        stubFetch(async () => response({ status: 204 }));
+
+        await call(supported, { lookup });
+        await call(supported, { lookup });
+        expect(lookups).toBe(2);
+
+        let clock = 0;
+        const disabled = createDnsCache({ ttlMs: 0, now: () => clock });
+        disabled.set("api.example.com", ["93.184.216.34"]);
+        expect(disabled.get("api.example.com")).toBeUndefined();
+
+        const cache = createDnsCache({ ttlMs: 100, now: () => clock });
+        cache.set("api.example.com", []);
+        expect(cache.get("api.example.com")).toBeUndefined();
+
+        cache.set("api.example.com", ["93.184.216.34"]);
+        expect(cache.get("api.example.com")).toEqual(["93.184.216.34"]);
+        expect(cache.get("other.example.com")).toBeUndefined();
+        const copy = cache.get("api.example.com");
+        (copy as string[])[0] = "10.0.0.1";
+        expect(cache.get("api.example.com")).toEqual(["93.184.216.34"]);
+
+        clock = 100;
+        expect(cache.get("api.example.com")).toBeUndefined();
     });
 });
 

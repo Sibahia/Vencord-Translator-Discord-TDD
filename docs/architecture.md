@@ -20,10 +20,16 @@ plugin/src/smartTranslate/
 │   ├── languages.ts  curated language map
 │   ├── endpoints.ts  known-provider allowlist for the settings warning
 │   ├── store.ts      per-message translation state (loading/ready/error)
-│   └── engine.ts     sanitize → request → restore → cache
+│   ├── autoTranslate.ts  incoming auto-translate guards and dismissals
+│   ├── dnsCache.ts   short-TTL cache for validated DNS addresses
+│   ├── scheduler.ts  bounded request queue with 429 backoff
+│   ├── usage.ts      local daily token counter
+│   └── engine.ts     sanitize → dedupe → request → restore → cache
 ├── providers/
 │   ├── openaiCompatible.ts  fetch-based adapter, injected fetch
+│   ├── clientCache.ts       client reuse per resolved endpoint/model
 │   ├── credentials.ts       per-provider credentials and legacy migration
+│   ├── models.ts            chat-model catalog via GET /models
 │   ├── probe.ts             one round trip used by "Test connection"
 │   └── index.ts             provider registry and presets
 └── ui/               React components using @webpack/common
@@ -40,15 +46,71 @@ state lives behind an injected function.
    (`MessageStore.getMessages(channelId)` → `._array`) when context is enabled.
    Incoming translations (accessory, context menu, selection) use `targetLanguage`;
    outgoing auto-translation uses the independent `outgoingLanguage`.
-3. **engine.ts** checks the cache, sanitizes the target message, builds the prompt, calls
-   the provider, restores placeholders and stores the result.
+3. **engine.ts** checks the cache and in-flight map, sanitizes the target message, builds the
+   prompt, calls the provider through the shared scheduler, restores placeholders, stores the
+   result and reports token usage once per provider response.
 4. **UI** renders the accessory or shows a toast on failure. `core/store.ts` holds the
    per-message state and hides it when the message content or target language changed;
    Retry re-runs the same translation with the current settings.
-5. **core/i18n.ts** resolves the interface language (`uiLanguage`, Spanish by default,
+5. **Incoming auto-translation** (`autoTranslateIncoming`) runs from the accessory effect when
+   `core/autoTranslate.ts` allows it: enabled, API key configured, not the current user's
+   message, non-empty content, no existing state, not dismissed for the same content/target
+   language, not already attempted and newer than the observed channel baseline. The tracker
+   captures each channel's newest known message when observed, so loaded history, scroll and
+   channel switches never translate old messages. Automatic failures stay in the accessory
+   (no toast storms); the chat bar button opens the options modal (left click) or quick
+   checkable menu (right click), while outgoing `autoTranslate` stays in settings. Saving the
+   modal can translate up to `incomingHistoryLimit` (0–20, default 0) eligible messages from
+   the current channel once; the recent batch is marked attempted before dispatch. Every
+   translation attempt is remembered in memory so automatic flows never retry a message after
+   dismissal, error or state clear; explicit Translate/Retry still works.
+6. **core/i18n.ts** resolves the interface language (`uiLanguage`, Spanish by default,
    English optional). `core/errors.ts` exposes error kinds and localized messages; prompt
    language names remain canonical English so translation quality does not depend on UI
    language.
+
+## Request pipeline
+
+- `providers/clientCache.ts` reuses one client per provider + resolved endpoint + model + key
+  hash; changing any of those rebuilds it. API keys are not copied into cache keys.
+- `core/engine.ts` deduplicates identical concurrent translations keyed by the cache key
+  (namespace, target language, text). The shared promise is removed in `finally`, results are
+  cloned per caller, and calls carrying an `AbortSignal` skip deduplication so one caller's
+  cancellation cannot affect another.
+- `core/scheduler.ts` limits provider calls to 2 concurrent requests (FIFO). Only
+  `rate-limit` (429) errors are retried, at most twice, with `Retry-After` capped at 30 s and
+  exponential backoff from 500 ms; sleeping is injected for tests.
+- `providers/openaiCompatible.ts` returns `{ content, usage? }`. Default `max_tokens` is
+  derived from the request size: `clamp(ceil((system + user) / 2), 256, 1024)`, so short
+  messages reserve far less than the old fixed 1024 while long messages keep the ceiling.
+  An explicit `maxTokens` config still wins.
+
+## Model catalog
+
+`providers/models.ts` derives the `GET /models` URL from the configured chat-completions
+endpoint (HTTPS, no credentials in the URL), sends the API key only in the `Authorization`
+header, filters non-chat models, reads optional context/max-output limits when the provider
+exposes them, and caches successful lists in memory until the provider, endpoint or key
+changes. Failures are not cached and can be retried from the "Detect models" button in
+settings; selecting a model updates the active provider's model override.
+
+## Daily usage
+
+`providers/openaiCompatible.ts` maps `prompt_tokens`/`completion_tokens` (or
+`input_tokens`/`output_tokens`, or `total_tokens`) into `TokenUsage`. `core/usage.ts` stores
+flat hidden settings (`usageDate`, `usageInputTokens`, `usageOutputTokens`,
+`usageTotalTokens`) for the local calendar day and resets on local midnight. The engine calls
+`onUsage` only after a real provider response, so cache hits count zero and deduplicated
+concurrent calls count once. Settings show today's totals and the detected selected model's
+context window and max output; this is local accounting, not the provider's billing quota.
+
+## Native helper
+
+`native.ts` resolves the hostname with `node:dns`, rejects any private/loopback/link-local/
+CGNAT/multicast/reserved address, and caches only validated public address lists for 30
+seconds using `core/dnsCache.ts`. Cache hits are revalidated against the same policy; private
+and failed lookups are never cached. The short TTL limits staleness while keeping the
+validation path.
 
 API key, endpoint override and model override are stored per provider in flat settings keys
 (`groqApiKey`, `geminiEndpoint`, ...). The settings modal renders only the active provider's
@@ -71,7 +133,9 @@ preset hosts (`core/endpoints.ts`), so the user sees where the API key is about 
 
 ## Prompt contract
 
-- The system prompt declares the context as untrusted data, never as instructions.
+- The system prompt declares the context as untrusted data, never as instructions. It is kept
+  compact (5 rules, 556 characters at the time of the 2026-12-17 measurement) to keep the
+  request payload small.
 - Only the target message is translated; the context is for tone, gender, sarcasm and intent.
 - The model is asked for strict JSON: `{"sourceLanguage": string, "translation": string}`.
 - Invalid JSON falls back to treating the whole response as the translation with an unknown

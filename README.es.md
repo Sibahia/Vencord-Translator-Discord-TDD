@@ -18,6 +18,19 @@ petición y se restauran después.
   y OpenRouter, más endpoint personalizado).
 - Cinco puntos de entrada: popover del mensaje, menú contextual, accesorio inline, botón de
   la barra de chat y auto-traducción antes de enviar.
+- Auto-traducción entrante opcional: el clic izquierdo en el botón de la barra de chat abre un
+  modal de opciones para auto-traducción saliente/entrante y un límite acotado de historial
+  reciente, mientras que el clic derecho ofrece alternancias rápidas marcables. Solo se
+  traducen automáticamente los mensajes nuevos recibidos tras activarla; se omiten mensajes
+  propios, historial cargado, ya traducidos/en error/ya intentados y descartados, y los fallos
+  automáticos se muestran solo en el accesorio sin avalancha de avisos. El lote opcional de
+  mensajes recientes (0–20, 0 por defecto) se ejecuta una sola vez al guardar el modal en el
+  canal actual.
+- Detección de modelos en ajustes: consulta los modelos de chat del proveedor activo con su
+  API key (solo en la cabecera `Authorization`), cachea la lista en memoria y permite elegir
+  uno; contador diario local de tokens y límites de contexto/máx. salida del modelo elegido.
+- Las traducciones idénticas concurrentes comparten una petición; una cola FIFO acotada
+  (2 simultáneas) reintenta 429 con backoff, y la caché DNS de resultados validados dura 30 s.
 - Preservación de sintaxis de Discord: bloques de código, código inline, menciones, emojis
   personalizados y URLs.
 - Contexto acotado (cantidad de mensajes y truncado configurables) con caché LRU en memoria;
@@ -88,6 +101,27 @@ pnpm inject                                  # instala este build en Discord
 `src/userplugins` está en el `.gitignore` de Vencord, así que este repositorio sigue siendo
 la fuente canónica.
 
+## Traducción automática
+
+El icono de SmartTranslate en la barra de chat controla ambos modos automáticos:
+
+- **Clic izquierdo**: abre el modal de opciones. Activa o desactiva la traducción automática de
+  mensajes enviados y recibidos, y elige cuántos mensajes recientes existentes traducir
+  (0, 5, 10, 15 o 20; por defecto 0). Pulsa **Guardar** para aplicar.
+- **Clic derecho**: abre un menú rápido con opciones marcables para la traducción automática de
+  salida y de entrada, más **Más opciones…** para abrir el modal. Las alternancias rápidas se
+  aplican al instante y no lanzan el lote de historial reciente.
+
+La traducción automática de mensajes recibidos solo cubre los mensajes recibidos después de
+activar el modo. Se omiten los mensajes ya cargados en el canal (también al hacer scroll o
+cambiar de canal), los mensajes propios, los vacíos y los que ya tienen traducción, error,
+fueron descartados o ya se intentaron. El lote histórico se ejecuta solo al guardar
+explícitamente el modal con un límite mayor que 0: traduce una sola vez hasta esa cantidad de
+mensajes elegibles del canal actual. Los intentos automáticos fallidos o descartados no se
+reintentan solos; usa **Reintentar** o traduce el mensaje manualmente. El icono se ilumina
+mientras cualquiera de los modos automáticos está activo, y activar un modo sin API key muestra
+un aviso.
+
 ## Configuración
 
 | Ajuste | Por defecto | Notas |
@@ -102,6 +136,10 @@ la fuente canónica.
 | Incluir contexto | sí | Mensajes recientes como contexto de tono |
 | Mensajes de contexto | 4 | 1–8 |
 | Auto-traducir al enviar | no | Usa el idioma de salida; añade latencia a cada envío |
+| Auto-traducir mensajes recibidos | no | Usa el idioma de lectura; solo mensajes nuevos tras activarlo. Clic en el botón de la barra de chat para opciones, clic derecho para alternar rápido |
+| Mensajes recientes al activar | 0 | 0–20; al guardar el modal de la barra de chat, traduce una sola vez hasta esta cantidad de mensajes existentes del canal actual |
+| Modelos detectados | — | “Detectar modelos” lista los modelos de chat del proveedor activo; elegir uno fija su modelo |
+| Consumo diario | 0 | Contador local de tokens de hoy (se reinicia a medianoche local) y límites de contexto/máx. salida del modelo elegido |
 
 La API key, el endpoint y el modelo se guardan por separado para cada proveedor; al cambiar
 de proveedor se restauran sus valores. Los ajustes de versiones anteriores se migran al
@@ -125,7 +163,9 @@ La verificación contra Vencord está en [docs/testing.md](docs/testing.md).
 
 - El contenido de los mensajes solo se envía al endpoint de traducción configurado.
 - Sin analíticas, sin telemetría, sin logs remotos.
-- La caché vive en memoria y se descarta al reiniciar Discord.
+- La caché de traducciones, las listas de modelos detectados y la caché DNS viven en memoria y
+  se descartan al reiniciar Discord. El contador diario de tokens guarda solo día + contadores
+  en los ajustes del plugin, nunca contenido de mensajes.
 - El plugin nunca registra prompts, contenido de mensajes ni API keys.
 
 ## Licencia

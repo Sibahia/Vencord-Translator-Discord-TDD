@@ -204,7 +204,7 @@ describe("per-provider credentials", () => {
         };
 
         const { client } = createProvider(activeProviderSettings(store), { fetch });
-        await expect(client({ system: "system", user: "user" })).resolves.toBe("hola");
+        await expect(client({ system: "system", user: "user" })).resolves.toMatchObject({ content: "hola" });
 
         expect(calls[0]?.url).toBe(PROVIDER_PRESETS.groq.endpoint);
         expect(calls[0]?.init.headers.Authorization).toBe("Bearer legacy-key");
