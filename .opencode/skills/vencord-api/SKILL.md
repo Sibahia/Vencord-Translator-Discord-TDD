@@ -86,6 +86,17 @@ structural interfaces so it compiles without Vencord.
 
 ## Known traps
 
+- Never pass `className` (or inline `style`) to Discord's `TextInput` from `@webpack/common`:
+  it replaces the component's internal class and the input renders as an unstyled white
+  browser `<input>`. Do not re-declare `background`, `border`, `border-radius` or `height` on
+  the inner `<input>` either: the native wrapper (`.wrapper_*` in Discord's CSS) already paints
+  `--input-background-default`, `--input-border-default`, `--radius-sm`, a 40px min-height and
+  the focus ring. Overriding them stacks a second rounded box and pushes the text off the
+  wrapper's vertical centre (visible with password dots). Style only layout extras through a
+  wrapper selector such as `.vc-st-<name> input { padding-inline-end: 38px }`, and anchor any
+  in-field button with `top: 50%; transform: translateY(-50%)`.
+- Use Discord's `<Tooltip text={...}>` render-prop (spread `tooltipProps` on the control)
+  instead of the HTML `title` attribute, which shows the browser's grey box.
 - `settings.ts` is wrong: upstream uses `settings.tsx`.
 - `Toasts.show(...)` is outdated: use `showToast`.
 - Lint is `oxlint`; GPL headers are enforced by a lint rule.

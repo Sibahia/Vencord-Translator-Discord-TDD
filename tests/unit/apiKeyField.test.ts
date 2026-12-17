@@ -1,6 +1,6 @@
 /*
  * API key field contract: a password input with an in-field eye toggle that
- * follows Discord's native colours and metrics.
+ * follows Discord's native colours, metrics and tooltip.
  */
 
 import { readFileSync } from "node:fs";
@@ -32,9 +32,20 @@ describe("API key visibility field", () => {
     it("renders an accessible non-submit button with localized labels", () => {
         expect(field).toContain('type="button"');
         expect(field).toContain("aria-label=");
-        expect(field).toContain("title=");
         expect(field).toContain("settings.apiKey.show");
         expect(field).toContain("settings.apiKey.hide");
+    });
+
+    it("uses Discord's Tooltip instead of the browser title attribute", () => {
+        expect(field).toContain("<Tooltip");
+        expect(field).not.toMatch(/\btitle=/);
+    });
+
+    it("keeps TextInput's native styling by not overriding its className", () => {
+        const input = /<TextInput[\s\S]*?\/>/.exec(field)?.[0] ?? "";
+        expect(input).not.toBe("");
+        expect(input).not.toContain("className=");
+        expect(input).not.toContain("style=");
     });
 
     it("uses open and crossed-out eye icons that inherit the current colour", () => {
@@ -48,14 +59,24 @@ describe("API key visibility field", () => {
         expect(wrapper).toContain("position: relative");
         expect(wrapper).toContain("display: flex");
         expect(wrapper).toContain("align-items: center");
+    });
 
-        expect(rule(".vc-st-apikey-field input")).toContain("padding-right: 36px");
+    it("lets Discord's native wrapper paint the input surface", () => {
+        const input = rule(".vc-st-apikey-field input");
+        expect(input).toContain("padding-inline-end: 38px");
+        // The native TextInput wrapper already owns background, border, radius and height.
+        for (const prop of ["background", "border", "border-radius", "height", "outline"]) {
+            expect(input, prop).not.toMatch(new RegExp(`(^|;)\\s*${prop}\\s*:`));
+        }
+        expect(css).not.toContain(".vc-st-apikey-field input:focus");
     });
 
     it("positions the eye button inside the field with native colours", () => {
         const toggle = rule(".vc-st-apikey-toggle");
         expect(toggle).toContain("position: absolute");
+        expect(toggle).toContain("top: 50%");
         expect(toggle).toContain("right: 8px");
+        expect(toggle).toContain("transform: translateY(-50%)");
         expect(toggle).toContain("background: transparent");
         expect(toggle).toContain("border: none");
         expect(toggle).toContain("cursor: pointer");

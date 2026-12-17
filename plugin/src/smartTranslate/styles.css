@@ -254,18 +254,22 @@
     min-width: 0;
 }
 
+/* The native TextInput wrapper owns background, border, radius (--radius-sm), height
+   (40px) and the focus ring; overriding them on the inner input doubles the box. */
 .vc-st-apikey-field input {
-    width: 100%;
-    padding-right: 36px;
+    padding-inline-end: 38px;
 }
 
 .vc-st-apikey-toggle {
     position: absolute;
+    top: 50%;
     right: 8px;
+    transform: translateY(-50%);
     display: flex;
     align-items: center;
     padding: 0;
     border: none;
+    border-radius: 4px;
     background: transparent;
     color: var(--interactive-normal);
     cursor: pointer;
@@ -279,6 +283,8 @@
 .vc-st-apikey-eye {
     display: block;
     flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
 }
 
 @keyframes vc-st-aura {

@@ -5,7 +5,7 @@
 
 import { EyeIcon } from "@components/Icons";
 import { SettingsSection } from "@components/settings/tabs/plugins/components/Common";
-import { TextInput, useState } from "@webpack/common";
+import { TextInput, Tooltip, useState } from "@webpack/common";
 
 import { t, type Locale } from "../core/i18n";
 import { cl } from "../utils";
@@ -48,19 +48,22 @@ export function ApiKeyField({ id, label, description, value, locale, onChange }:
                     value={value}
                     onChange={onChange}
                     maxLength={null}
-                    className={cl("apikey-input")}
                 />
-                <button
-                    type="button"
-                    className={cl("apikey-toggle")}
-                    aria-label={toggleLabel}
-                    title={toggleLabel}
-                    onClick={() => setShowApiKey(visible => !visible)}
-                >
-                    {showApiKey
-                        ? <EyeOffIcon className={cl("apikey-eye")} />
-                        : <EyeIcon className={cl("apikey-eye")} />}
-                </button>
+                <Tooltip text={toggleLabel}>
+                    {tooltipProps => (
+                        <button
+                            {...tooltipProps}
+                            type="button"
+                            className={cl("apikey-toggle")}
+                            aria-label={toggleLabel}
+                            onClick={() => setShowApiKey(visible => !visible)}
+                        >
+                            {showApiKey
+                                ? <EyeOffIcon className={cl("apikey-eye")} />
+                                : <EyeIcon className={cl("apikey-eye")} />}
+                        </button>
+                    )}
+                </Tooltip>
             </div>
         </SettingsSection>
     );

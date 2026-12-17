@@ -29,6 +29,10 @@ All notable changes to this project are documented here. Format based on
 
 ### Fixed
 
+- API key field looked like a nested, rounder box because its stylesheet re-painted the input
+  on top of Discord's `TextInput` wrapper, which already owns the background, border,
+  `--radius-sm` corners, 40px height and focus ring. The input now only reserves padding for
+  the eye button, which is anchored to the field's vertical centre.
 - Chat bar tooltip stayed visible after the pointer left the button because the plugin
   overrode Vencord's `onMouseLeave`; the handler is no longer passed.
 - The hover spotlight no longer washes out the 文A icon: it sits below the icon and uses a
