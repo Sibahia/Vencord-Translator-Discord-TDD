@@ -54,7 +54,8 @@ components that read dynamic keys.
 
 - `MessageStore.getMessages(channelId)` returns `ChannelMessages`, not an array: use `._array`
   or `.get(id)`.
-- `UserStore.getUser(id)`, `ChannelStore.getChannel(id)`.
+- `UserStore.getUser(id)`, `UserStore.getCurrentUser()?.id` for own-message checks,
+  `ChannelStore.getChannel(id)`.
 - Toasts: `showToast({ text, variant })` where variant is `"critical" | "success" | ...`.
 
 ## Native helper
@@ -64,7 +65,9 @@ components that read dynamic keys.
 - Guard with `IS_WEB`; helpers do not exist on web.
 - The build globs `plugins` and `userplugins`, so the helper is included for userplugins too.
 - The helper resolves the hostname with `node:dns` and rejects private addresses before
-  fetching; tests inject `NativeDeps.lookup` instead of resolving a real hostname.
+  fetching; tests inject `NativeDeps.lookup` instead of resolving a real hostname. Validated
+  public results are cached for 30 s and revalidated on every hit; tests inject or disable
+  `NativeDeps.dnsCache`.
 
 ## Types
 

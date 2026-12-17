@@ -9,7 +9,7 @@ describe("probeProvider", () => {
             system: string;
             user: string;
             signal?: { readonly aborted: boolean; };
-        }) => "  OK  ");
+        }) => ({ content: "  OK  " }));
 
         await expect(probeProvider(client)).resolves.toBe("OK");
 
@@ -30,7 +30,7 @@ describe("probeProvider", () => {
     });
 
     it("rejects an empty answer", async () => {
-        const client = vi.fn(async () => "   ");
+        const client = vi.fn(async () => ({ content: "   " }));
 
         await expect(probeProvider(client)).rejects.toMatchObject({ kind: "bad-response" });
     });

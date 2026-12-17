@@ -18,6 +18,14 @@ petición y se restauran después.
   y OpenRouter, más endpoint personalizado).
 - Cinco puntos de entrada: popover del mensaje, menú contextual, accesorio inline, botón de
   la barra de chat y auto-traducción antes de enviar.
+- Auto-traducción entrante opcional: el botón de la barra de chat la activa/desactiva; no
+  traduce mensajes propios, ya traducidos/en error o descartados, y los fallos automáticos se
+  muestran solo en el accesorio sin avalancha de avisos.
+- Detección de modelos en ajustes: consulta los modelos de chat del proveedor activo con su
+  API key (solo en la cabecera `Authorization`), cachea la lista en memoria y permite elegir
+  uno; contador diario local de tokens y límites de contexto/máx. salida del modelo elegido.
+- Las traducciones idénticas concurrentes comparten una petición; una cola FIFO acotada
+  (2 simultáneas) reintenta 429 con backoff, y la caché DNS de resultados validados dura 30 s.
 - Preservación de sintaxis de Discord: bloques de código, código inline, menciones, emojis
   personalizados y URLs.
 - Contexto acotado (cantidad de mensajes y truncado configurables) con caché LRU en memoria;
@@ -102,6 +110,9 @@ la fuente canónica.
 | Incluir contexto | sí | Mensajes recientes como contexto de tono |
 | Mensajes de contexto | 4 | 1–8 |
 | Auto-traducir al enviar | no | Usa el idioma de salida; añade latencia a cada envío |
+| Auto-traducir mensajes recibidos | no | Usa el idioma de lectura; el botón de la barra de chat lo activa/desactiva |
+| Modelos detectados | — | “Detectar modelos” lista los modelos de chat del proveedor activo; elegir uno fija su modelo |
+| Consumo diario | 0 | Contador local de tokens de hoy (se reinicia a medianoche local) y límites de contexto/máx. salida del modelo elegido |
 
 La API key, el endpoint y el modelo se guardan por separado para cada proveedor; al cambiar
 de proveedor se restauran sus valores. Los ajustes de versiones anteriores se migran al
@@ -125,7 +136,9 @@ La verificación contra Vencord está en [docs/testing.md](docs/testing.md).
 
 - El contenido de los mensajes solo se envía al endpoint de traducción configurado.
 - Sin analíticas, sin telemetría, sin logs remotos.
-- La caché vive en memoria y se descarta al reiniciar Discord.
+- La caché de traducciones, las listas de modelos detectados y la caché DNS viven en memoria y
+  se descartan al reiniciar Discord. El contador diario de tokens guarda solo día + contadores
+  en los ajustes del plugin, nunca contenido de mensajes.
 - El plugin nunca registra prompts, contenido de mensajes ni API keys.
 
 ## Licencia

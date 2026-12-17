@@ -27,6 +27,8 @@ Invariants:
 - Output contract: strict JSON `{"sourceLanguage": string, "translation": string}`; invalid
   JSON falls back to raw text plus unknown source.
 - Context entries: `author: content`, 200 characters max, count capped by settings.
+- Keep the system prompt compact: 5 rules and 556 characters (2026-12-17 measurement). Do not
+  reintroduce redundant rule lines; guards live in `tests/unit/prompt.test.ts`.
 
 ## Context
 
@@ -42,8 +44,38 @@ content, truncates each entry and preserves order. If the target is missing, kee
 
 ## Engine
 
-`sanitize → cache check → provider → restore → cache store`. It receives the provider, cache
-and context as dependencies. It never imports Vencord.
+`sanitize → cache check → in-flight dedupe → provider → restore → cache store`. It receives
+the provider, cache and context as dependencies. It never imports Vencord.
+
+- `ChatCompletionClient` returns `{ content, usage? }`; `usage` is optional.
+- Identical concurrent calls share one provider promise keyed by the cache key; results are
+  cloned per caller and the in-flight entry is cleared in `finally` (also on failure). Calls
+  with a caller `signal` are never shared.
+- `scheduler` limits concurrency and retries 429; `onUsage` runs once per real provider
+  response (never on cache hits or for duplicate waiters).
+
+## Scheduler
+
+`createRequestScheduler()` defaults to concurrency 2 (FIFO). Only `rate-limit` errors retry:
+at most 2 retries, `Retry-After` capped at 30 s, exponential backoff from 500 ms. `sleep` is
+injected for tests. Share one scheduler across translations.
+
+## Incoming auto-translation
+
+`shouldAutoTranslate` allows only when enabled, API key configured, not own message, non-empty
+content/target, no existing state and not dismissed for the same message id + content + target
+language. `createDismissalStore` remembers dismissals; explicit translation forgets them.
+Automatic calls pass `{ silent: true }` so failures stay in the accessory. The chat bar button
+toggles `autoTranslateIncoming`; outgoing `autoTranslate` stays in settings.
+
+## Daily usage
+
+`TokenUsage` has `inputTokens`, `outputTokens`, `totalTokens`. `readDailyUsage` /
+`recordDailyUsage` use the local calendar day and persist only `usageDate`,
+`usageInputTokens`, `usageOutputTokens`, `usageTotalTokens`; a new local day resets to zero.
+`recordDailyUsage` is called from the engine `onUsage` hook. Settings show today's counter and
+the selected detected model's context/max-output limits; this is local accounting, not the
+provider billing quota.
 
 ## Store
 
@@ -60,6 +92,28 @@ true only for the preset hosts (`api.groq.com`, `generativelanguage.googleapis.c
 `openrouter.ai`, `api.openai.com`). The settings UI uses it to warn before the key leaves for
 an unknown host. It is a warning, not the security boundary: `native.ts` enforces the real
 rules.
+
+## Provider client and model catalog
+
+- `createProviderClientCache` reuses one client per provider + resolved endpoint + model + key
+  hash, rebuilding on any change. Never build cache keys containing raw API keys.
+- `createModelCatalog` / `listProviderModels` call `GET <endpoint-derived>/models` over HTTPS
+  with no credentials/query/hash, send the key only in `Authorization`, filter non-chat models,
+  read optional context/max-output fields and cache successful lists in memory until provider,
+  endpoint or key changes. Failures are not cached.
+- `openaiCompatible` returns `{ content, usage? }`, maps shared status errors through
+  `statusToError`/`networkError`, and defaults `max_tokens` to
+  `clamp(ceil((system + user) / 2), 256, 1024)`; an explicit `maxTokens` override wins.
+
+## Native helper DNS cache
+
+`core/dnsCache.ts` (`createDnsCache`, `DNS_CACHE_TTL_MS`) caches only validated public
+address lists for 30 s and is used by `native.ts`. Cache hits are revalidated with
+`isPrivateAddress`; private or failed lookups are never cached. `NativeDeps.dnsCache`
+overrides the cache (`null` disables it) and `NativeDeps.lookup` stays injectable for offline
+tests. Keep `native.ts` value exports limited to `request` because
+`PluginNative<typeof import("./native")>` requires every export to be an IPC handler. The
+residual DNS rebinding risk is documented in `docs/security.md`.
 
 ## Provider credentials
 
@@ -106,6 +160,10 @@ prompt, the message content or the API key.
 
 ## Efficiency guards
 
-- Request payload under 2 000 characters for typical messages.
+- Prompt system 556 characters, 5 rules; under 900 characters with one full 200-char context
+  entry and a typical message (measured 2026-12-17: average eval prompt 795 chars ≈ 199 tokens).
+- Adaptive `max_tokens`: `clamp(ceil((system + user) / 2), 256, 1024)` (average eval request
+  ≈ 398 tokens vs fixed 1024).
 - Context messages capped by settings (1–8) and truncated to 200 characters.
-- Cache hit must not call `fetch`.
+- Identical concurrent calls share one request; scheduler caps concurrency at 2.
+- Cache hit must not call `fetch` and reports no token usage.

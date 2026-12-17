@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { createProvider, PROVIDER_PRESETS, resolveProvider } from "@providers/index";
 import {
+    adaptiveMaxTokens,
     createOpenAiCompatibleClient,
+    DEFAULT_MAX_TOKENS,
+    MIN_MAX_TOKENS,
     type FetchLike,
     type FetchResponseLike
 } from "@providers/openaiCompatible";
@@ -31,12 +34,16 @@ function reply(
     };
 }
 
-function client(fetch: FetchLike, overrides: { endpoint?: string; apiKey?: string; model?: string } = {}) {
+function client(
+    fetch: FetchLike,
+    overrides: { endpoint?: string; apiKey?: string; model?: string; maxTokens?: number; } = {}
+) {
     return createOpenAiCompatibleClient({
         endpoint: overrides.endpoint ?? "https://api.groq.com/openai/v1/chat/completions",
         apiKey: overrides.apiKey ?? "test-key",
         model: overrides.model ?? "llama-3.3-70b-versatile",
-        fetch
+        fetch,
+        maxTokens: overrides.maxTokens
     });
 }
 
@@ -50,7 +57,7 @@ describe("openai-compatible provider", () => {
             return reply({ body: { choices: [{ message: { content: "hola" } }] } });
         };
 
-        await expect(client(fetch)(request)).resolves.toBe("hola");
+        await expect(client(fetch)(request)).resolves.toEqual({ content: "hola" });
 
         const call = calls[0];
         expect(call?.url).toBe("https://api.groq.com/openai/v1/chat/completions");
@@ -61,6 +68,83 @@ describe("openai-compatible provider", () => {
             { role: "system", content: "system prompt" },
             { role: "user", content: "user prompt" }
         ]);
+    });
+
+    it("sizes max_tokens from the request instead of a fixed ceiling", async () => {
+        const bodies: Array<Record<string, unknown>> = [];
+        const fetch: FetchLike = async (_url, init) => {
+            bodies.push(JSON.parse(init.body ?? "{}"));
+            return reply({ body: { choices: [{ message: { content: "hola" } }] } });
+        };
+        const bound = client(fetch);
+
+        await bound(request);
+        await bound({ system: "s".repeat(1_000), user: "u".repeat(1_000) });
+        await bound({ system: "s".repeat(4_000), user: "u".repeat(4_000) });
+
+        expect(bodies.map(body => body.max_tokens)).toEqual([
+            MIN_MAX_TOKENS,
+            1_000,
+            DEFAULT_MAX_TOKENS
+        ]);
+        expect(MIN_MAX_TOKENS).toBeLessThan(DEFAULT_MAX_TOKENS);
+        expect(adaptiveMaxTokens("x".repeat(900), "y".repeat(100))).toBe(500);
+    });
+
+    it("honours an explicit max_tokens override", async () => {
+        let body: Record<string, unknown> = {};
+        const fetch: FetchLike = async (_url, init) => {
+            body = JSON.parse(init.body ?? "{}");
+            return reply({ body: { choices: [{ message: { content: "hola" } }] } });
+        };
+
+        await client(fetch, { maxTokens: 512 })({
+            system: "s".repeat(4_000),
+            user: "u".repeat(4_000)
+        });
+
+        expect(body.max_tokens).toBe(512);
+    });
+
+    it("returns token usage reported by the provider", async () => {
+        const fetch: FetchLike = async () => reply({
+            body: {
+                choices: [{ message: { content: "hola" } }],
+                usage: { prompt_tokens: 12, completion_tokens: 5, total_tokens: 17 }
+            }
+        });
+
+        await expect(client(fetch)(request)).resolves.toEqual({
+            content: "hola",
+            usage: { inputTokens: 12, outputTokens: 5, totalTokens: 17 }
+        });
+    });
+
+    it("normalizes alternative usage names and falls back to the summed total", async () => {
+        const fetch: FetchLike = async () => reply({
+            body: {
+                choices: [{ message: { content: "hola" } }],
+                usage: { input_tokens: 7, output_tokens: 3 }
+            }
+        });
+
+        await expect(client(fetch)(request)).resolves.toEqual({
+            content: "hola",
+            usage: { inputTokens: 7, outputTokens: 3, totalTokens: 10 }
+        });
+    });
+
+    it("omits malformed or absent usage without rejecting the translation", async () => {
+        const absent: FetchLike = async () => reply({ body: { choices: [{ message: { content: "hola" } }] } });
+        const malformed: FetchLike = async () => reply({
+            body: {
+                choices: [{ message: { content: "hola" } }],
+                usage: { prompt_tokens: "bad", completion_tokens: -1 }
+            }
+        });
+
+        await expect(client(absent)(request)).resolves.toEqual({ content: "hola" });
+        await expect(client(malformed)(request)).resolves.toEqual({ content: "hola" });
     });
 
     it.each([

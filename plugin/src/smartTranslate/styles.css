@@ -287,6 +287,26 @@
     height: 20px;
 }
 
+.vc-st-model-catalog {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+}
+
+.vc-st-model-catalog > div {
+    width: 100%;
+}
+
+.vc-st-usage {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--text-muted, var(--text-subtle, currentColor));
+    font-size: 0.8125rem;
+}
+
 @keyframes vc-st-aura {
     to {
         --vc-st-aura-angle: 360deg;

@@ -10,6 +10,8 @@
 
 import { lookup } from "node:dns/promises";
 
+import { createDnsCache, type DnsCache } from "./core/dnsCache";
+
 export interface NativeRequest {
     url: string;
     method?: string;
@@ -29,7 +31,11 @@ export interface NativeResponse {
 /** DNS override for tests; production resolves with `node:dns`. */
 export interface NativeDeps {
     lookup?: (hostname: string) => Promise<string[]>;
+    /** DNS cache override; defaults to the module cache. Pass `null` to disable. */
+    dnsCache?: DnsCache | null;
 }
+
+const defaultDnsCache = createDnsCache();
 
 const PRIVATE_HOST = /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[::1?\]|\[?f[cd][0-9a-f]{2}:|\[?fe[89ab][0-9a-f]:)/i;
 const MAX_TIMEOUT_MS = 60_000;
@@ -111,12 +117,21 @@ export async function request(
     if (url.protocol !== "https:") return REJECTED;
     if (url.username || url.password || PRIVATE_HOST.test(url.hostname)) return REJECTED;
 
-    let addresses: string[];
-    try {
-        addresses = await (deps.lookup ?? defaultLookup)(url.hostname.replace(/^\[|\]$/g, ""));
-    } catch {
-        return REJECTED;
+    const hostname = url.hostname.replace(/^\[|\]$/g, "");
+    const cache = deps.dnsCache === undefined ? defaultDnsCache : deps.dnsCache;
+    let addresses = cache?.get(hostname);
+    if (!addresses) {
+        let resolved: string[];
+        try {
+            resolved = await (deps.lookup ?? defaultLookup)(hostname);
+        } catch {
+            return REJECTED;
+        }
+        if (resolved.length === 0 || resolved.some(isPrivateAddress)) return REJECTED;
+        addresses = resolved;
+        cache?.set(hostname, resolved);
     }
+    // Revalidate even on a cache hit: a custom cache must not bypass the address policy.
     if (addresses.length === 0 || addresses.some(isPrivateAddress)) return REJECTED;
 
     const controller = new AbortController();

@@ -10,20 +10,25 @@ import { classNameFactory } from "@utils/css";
 import { PluginNative } from "@utils/types";
 import { MessageStore, showToast } from "@webpack/common";
 
+import { createDismissalStore } from "./core/autoTranslate";
 import { createCache } from "./core/cache";
 import { messageContent, selectContext } from "./core/context";
 import { translate as runTranslation } from "./core/engine";
 import { toTranslationError, userMessageFor } from "./core/errors";
 import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { targetLanguageFor } from "./core/languages";
+import { createRequestScheduler } from "./core/scheduler";
 import { createTranslationStore } from "./core/store";
-import type { ContextEntry, MessageLike, TranslationValue } from "./core/types";
-import { createProvider, type FetchLike } from "./providers";
+import type { ContextEntry, MessageLike, TokenUsage, TranslationValue } from "./core/types";
+import { recordDailyUsage, type UsageStore } from "./core/usage";
+import type { FetchLike } from "./providers";
+import { createProviderClientCache } from "./providers/clientCache";
 import {
     activeProviderSettings,
     migrateLegacyCredentials,
     type CredentialStore
 } from "./providers/credentials";
+import { createModelCatalog } from "./providers/models";
 import { probeProvider } from "./providers/probe";
 import { settings } from "./settings";
 
@@ -33,6 +38,7 @@ export const cl = classNameFactory("vc-st-");
 export type TranslateTarget = MessageLike & { id: string; channel_id: string; };
 
 const cache = createCache<TranslationValue>();
+const scheduler = createRequestScheduler();
 const Native = VencordNative.pluginHelpers.SmartTranslate as PluginNative<typeof import("./native")>;
 
 export function currentLocale(): Locale {
@@ -88,6 +94,13 @@ function nativeFetch(url: string, init: Parameters<FetchLike>[1]) {
     });
 }
 
+const providerClients = createProviderClientCache({ fetch: nativeFetch as FetchLike });
+const modelCatalog = createModelCatalog({ fetch: nativeFetch as FetchLike });
+
+function recordUsage(usage: TokenUsage): void {
+    recordDailyUsage(settings.store as unknown as UsageStore, usage, new Date());
+}
+
 function channelMessages(channelId: string): MessageLike[] {
     // ChannelMessages is a Collection: `_array` is its stable iteration order.
     const messages = MessageStore.getMessages(channelId) as unknown as { _array?: MessageLike[] } | undefined;
@@ -100,14 +113,14 @@ async function translateText(
     targetId?: string,
     channelId?: string
 ): Promise<TranslationValue> {
-    const { client, namespace } = createProvider(providerSettings(), { fetch: nativeFetch as FetchLike });
+    const { client, namespace } = providerClients.get(providerSettings());
 
     const context: ContextEntry[] = settings.store.includeContext && channelId
         ? selectContext(channelMessages(channelId), targetId, settings.store.contextMessages)
         : [];
 
     return runTranslation(
-        { provider: client, cache },
+        { provider: client, cache, scheduler, onUsage: recordUsage },
         {
             text,
             targetLanguage,
@@ -118,20 +131,42 @@ async function translateText(
 }
 
 const translations = createTranslationStore();
+const dismissals = createDismissalStore();
 
 export const subscribeTranslations = translations.subscribe;
 export const getTranslationState = translations.get;
 
+export function isTranslationDismissed(messageId: string, content: string, targetLanguage: string): boolean {
+    return dismissals.isDismissed(messageId, content, targetLanguage);
+}
+
 export function clearTranslation(messageId: string): void {
+    dismissals.forget(messageId);
     translations.publish(messageId, null);
 }
 
+export function dismissTranslation(messageId: string, content: string, targetLanguage: string): void {
+    dismissals.dismiss(messageId, content, targetLanguage);
+    translations.publish(messageId, null);
+}
+
+export function hasProviderApiKey(): boolean {
+    return providerSettings().apiKey.trim() !== "";
+}
+
+export interface TranslateMessageOptions {
+    /** Automatic translations surface errors in the accessory, not as toasts. */
+    silent?: boolean;
+}
+
 export async function translateMessage(
-    message: TranslateTarget
+    message: TranslateTarget,
+    options: TranslateMessageOptions = {}
 ): Promise<void> {
     const text = messageContent(message);
     if (!text) return;
 
+    dismissals.forget(message.id);
     const targetLanguage = targetLanguageFor("incoming", settings.store);
     translations.publish(message.id, { status: "loading", content: text, targetLanguage });
 
@@ -141,7 +176,9 @@ export async function translateMessage(
     } catch (error) {
         const normalized = toTranslationError(error);
         translations.publish(message.id, { status: "error", content: text, targetLanguage, kind: normalized.kind });
-        showToast({ text: userMessageFor(normalized.kind, currentLocale()), variant: "critical" });
+        if (!options.silent) {
+            showToast({ text: userMessageFor(normalized.kind, currentLocale()), variant: "critical" });
+        }
     }
 }
 
@@ -177,10 +214,20 @@ export async function translateSelection(text: string): Promise<void> {
     }
 }
 
+/** Lists chat models for the active provider using the current settings. */
+export function detectModels() {
+    return modelCatalog.list(providerSettings());
+}
+
+/** Previously detected models for the active provider, without a network call. */
+export function cachedModels() {
+    return modelCatalog.peek(providerSettings());
+}
+
 /** One minimal request with the current settings; result is reported by toast. */
 export async function testConnection(): Promise<void> {
     try {
-        const { client } = createProvider(providerSettings(), { fetch: nativeFetch as FetchLike });
+        const { client } = providerClients.get(providerSettings());
 
         await probeProvider(client);
         showToast({ text: tr("toast.connectionOk"), variant: "success" });

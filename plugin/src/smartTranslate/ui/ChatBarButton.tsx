@@ -29,24 +29,24 @@ export const SmartTranslateIcon: IconComponent = ({ height = 20, width = 20, cla
 );
 
 export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }) => {
-    const { autoTranslate, uiLanguage, outgoingLanguage } = settings.use([
-        "autoTranslate",
+    const { autoTranslateIncoming, uiLanguage, targetLanguage } = settings.use([
+        "autoTranslateIncoming",
         "uiLanguage",
-        "outgoingLanguage"
+        "targetLanguage"
     ]);
 
     if (!isMainChat) return null;
 
     const locale = resolveLocale(uiLanguage);
-    const outgoing = languageLabel(outgoingLanguage, locale);
+    const target = languageLabel(targetLanguage, locale);
 
     return (
         <ChatBarButton
-            tooltip={t(locale, autoTranslate ? "chatButton.tooltipOn" : "chatButton.tooltipOff", {
-                language: outgoing
+            tooltip={t(locale, autoTranslateIncoming ? "chatButton.tooltipOn" : "chatButton.tooltipOff", {
+                language: target
             })}
             onClick={() => {
-                settings.store.autoTranslate = !autoTranslate;
+                settings.store.autoTranslateIncoming = !autoTranslateIncoming;
 
                 if (!activeProviderSettings(settings.store as unknown as CredentialStore).apiKey) {
                     showToast({
@@ -64,7 +64,7 @@ export const SmartTranslateChatBarButton: ChatBarButtonFactory = ({ isMainChat }
                 }
             }}
         >
-            <SmartTranslateIcon className={cl({ "auto-translate": autoTranslate })} />
+            <SmartTranslateIcon className={cl({ "auto-translate": autoTranslateIncoming })} />
             <span aria-hidden="true" className={cl("sparkle", "sparkle-1")}>✦</span>
             <span aria-hidden="true" className={cl("sparkle", "sparkle-2")}>✦</span>
             <span aria-hidden="true" className={cl("sparkle", "sparkle-3")}>✦</span>

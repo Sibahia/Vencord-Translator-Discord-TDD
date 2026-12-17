@@ -14,7 +14,8 @@ export const PROBE_SYSTEM =
 export const PROBE_USER = "Reply with OK.";
 
 export async function probeProvider(client: ChatCompletionClient): Promise<string> {
-    const answer = (await client({ system: PROBE_SYSTEM, user: PROBE_USER })).trim();
+    const completion = await client({ system: PROBE_SYSTEM, user: PROBE_USER });
+    const answer = completion.content.trim();
     if (answer === "") throw new TranslationError("bad-response");
     return answer;
 }

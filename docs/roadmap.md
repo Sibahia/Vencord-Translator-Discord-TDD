@@ -16,7 +16,8 @@ Decisiones tomadas (2026-12-16):
 
 Bloque visual (6.1, 6.2, 6.3, 6.4 y 4): **cerrado** en el PR #15 (`feat/ui-polish`),
 probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. El ítem 7 quedó cerrado
-el 2026-12-16. Los ítems 1a, 1b, 1c, 3, 2 y 5 siguen pendientes en el orden de la tabla.
+el 2026-12-16. Los ítems 1a, 1b, 2, 3, 5 y 1c se cerraron el 2026-12-17 en la rama
+`feat/roadmap-next` con la matriz de verificación local.
 
 ## Estado
 
@@ -27,12 +28,12 @@ el 2026-12-16. Los ítems 1a, 1b, 1c, 3, 2 y 5 siguen pendientes en el orden de 
 | 6.4 | Bandera del idioma traducido | Hecho | — |
 | 6.3 | Aura rainbow en el botón del chat | Hecho | — |
 | 7 | API key, modelo y endpoint por proveedor + migración | Hecho | — |
-| 1a | Deduplicar peticiones en vuelo y reutilizar cliente | Pendiente | — |
-| 3 | Catálogo de modelos por proveedor y key | Pendiente | 7 |
-| 1b | Cola de concurrencia y reintento en 429 | Pendiente | — |
-| 2 | Auto-traducción de mensajes entrantes + icono del chat | Pendiente | 1b |
-| 5 | Contador diario de tokens y límites por modelo | Pendiente | 3 |
-| 1c | Recorte de prompt/`max_tokens` y caché DNS | Pendiente | Medir |
+| 1a | Deduplicar peticiones en vuelo y reutilizar cliente | Hecho | — |
+| 3 | Catálogo de modelos por proveedor y key | Hecho | 7 |
+| 1b | Cola de concurrencia y reintento en 429 | Hecho | — |
+| 2 | Auto-traducción de mensajes entrantes + icono del chat | Hecho | 1b |
+| 5 | Contador diario de tokens y límites por modelo | Hecho | 3 |
+| 1c | Recorte de prompt/`max_tokens` y caché DNS | Hecho | Medir |
 | 4 | Avatar del autor en Discord | Hecho | — |
 
 ## Detalle
@@ -94,23 +95,63 @@ el 2026-12-16. Los ítems 1a, 1b, 1c, 3, 2 y 5 siguen pendientes en el orden de 
 - 1b: cola con concurrencia limitada y reintento ante 429 usando `retryAfterMs`.
 - 1c: medir antes/después; reducir `max_tokens` y entradas del prompt; caché DNS en
   `native.ts` con TTL corto manteniendo la validación de direcciones.
+- Evidencia 1a (2026-12-17): `core/engine.ts` deduplica por clave de caché con promesa
+  compartida y `finally`, clona resultados y no deduplica llamadas con `AbortSignal`;
+  `providers/clientCache.ts` reutiliza el cliente por proveedor/endpoint/modelo/key sin
+  copiar API keys a las claves. Tests en `tests/unit/engine.test.ts` (concurrentes, error,
+  señal) y `tests/unit/clientCache.test.ts`.
+- Evidencia 1b (2026-12-17): `core/scheduler.ts` limita a 2 peticiones FIFO, reintenta solo
+  `rate-limit` (máx. 2 veces) con `Retry-After` limitado a 30 s y backoff exponencial desde
+  500 ms, con `sleep` inyectado; `utils.ts` comparte el scheduler. Tests en
+  `tests/unit/scheduler.test.ts` y ruteo en `engine.test.ts`.
+- Evidencia 1c (2026-12-17): medición sobre los 12 casos de `evals/cases.json` (estimación
+  chars/4): prompt medio 892 → 795 caracteres (223 → 199 tokens aprox.), máximo 1 104 → 1 007,
+  contexto vacío 801 → 704; prompt de sistema 653 → 556 caracteres y 7 → 5 reglas. `max_tokens`
+  fijo 1 024 → adaptativo `clamp(ceil((system + user) / 2), 256, 1024)`: ~398 tokens de media
+  en los casos medidos (–61 %), techo 1 024 para mensajes largos; overrides explícitos siguen
+  ganando. `native.ts` cachea solo resoluciones públicas validadas durante 30 s, revalida en
+  cada acierto y nunca cachea fallos ni direcciones privadas (`DNS_CACHE_TTL_MS`,
+  `createDnsCache`). Tests en `tests/unit/prompt.test.ts`, `providers.test.ts` y
+  `native.test.ts`; medición registrada en este documento. `pnpm verify` + matriz `.vencord`
+  verdes.
 
 ### 2 — Auto-traducción entrante
 
 - Aceptación: con la opción activa, los mensajes visibles se traducen solos; el icono
   del chat la activa/desactiva; no traduce mensajes propios, ya traducidos o en error;
   respeta la cola de concurrencia.
+- Evidencia (2026-12-17): `core/autoTranslate.ts` (`shouldAutoTranslate`, `isOwnMessage`,
+  `createDismissalStore`), ajuste `autoTranslateIncoming` por defecto `false`,
+  `ui/TranslationAccessory.tsx` dispara con `silent: true` (sin toasts masivos) usando
+  `UserStore.getCurrentUser()?.id` y descarta por contenido/idioma; `ui/ChatBarButton.tsx`
+  alterna `autoTranslateIncoming` y su tooltip usa `targetLanguage`; `autoTranslate` de salida
+  sigue en ajustes. Tests en `tests/unit/autoTranslate.test.ts` (guardas, descarte y wiring);
+  `pnpm verify` + matriz `.vencord` verdes.
 
 ### 3 — Catálogo de modelos
 
 - Aceptación: "Detectar modelos" lista los modelos de chat del proveedor con la key
   configurada y permite elegir uno; la lista se cachea en memoria; nunca viaja la key
   en la URL.
+- Evidencia (2026-12-17): `providers/models.ts` deriva `GET /models` del endpoint, exige
+  HTTPS sin credenciales, borra query/hash, envía la key solo en `Authorization`, filtra
+  modelos no-chat, lee ventana de contexto/máx. salida y cachea éxitos en memoria por
+  proveedor/endpoint/key (fallos no se cachean); `ui/ModelCatalog.tsx` + ajuste
+  `modelCatalog` con botón "Detectar modelos" y `Select`; i18n EN/ES. Tests en
+  `tests/unit/models.test.ts`; `pnpm verify` + matriz `.vencord` verdes.
 
 ### 5 — Tokens y límites
 
 - Aceptación: el cliente devuelve `usage`; los ajustes muestran tokens del día y
   ventana de contexto/máx. salida del modelo; el contador se reinicia al cambiar de día.
+- Evidencia (2026-12-17): `ChatCompletionClient` devuelve `{ content, usage? }`
+  (`core/types.ts`), `providers/openaiCompatible.ts` normaliza `prompt_tokens`/
+  `completion_tokens`/`total_tokens` y alias `input_tokens`/`output_tokens`; `core/engine.ts`
+  llama `onUsage` una vez por respuesta real (caché = 0, deduplicadas = 1); `core/usage.ts`
+  guarda solo contadores y día local en ajustes ocultos y reinicia a medianoche local;
+  `ui/UsageSummary.tsx` muestra tokens del día y límites del modelo detectado; i18n EN/ES.
+  Tests en `tests/unit/usage.test.ts`, `providers.test.ts` y `engine.test.ts`; `pnpm verify`
+  + matriz `.vencord` verdes.
 
 ### 4 — Avatar del autor
 

@@ -95,7 +95,7 @@ describe("plugin stylesheet", () => {
             join(import.meta.dirname, "..", "..", "plugin", "src", "smartTranslate", "ui", "TranslationAccessory.tsx"),
             "utf8"
         );
-        expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\} onClick=\{\(\) => clearTranslation/);
+        expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => dismissTranslation\(message\.id, content, targetLanguage\)\}/);
         expect(accessory).toMatch(/cl\("badge",\s*"badge-muted"\)/);
         expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => setShowOriginal/);
         // Retry must share the exact same button treatment as Original and Dismiss.

@@ -17,6 +17,14 @@ and URLs are replaced by opaque tokens before the request and restored afterward
   presets, plus a custom endpoint).
 - Five entry points: message popover, message context menu, inline translation accessory,
   chat bar button and auto-translate before sending.
+- Opt-in incoming auto-translation: the chat bar button toggles it; own messages, already
+  translated/error messages and dismissed messages are skipped, and automatic failures stay
+  in the accessory instead of raising toasts.
+- Model detection in settings: fetches the active provider's chat models with its saved API
+  key (sent only in the `Authorization` header), caches the list in memory and lets you pick
+  one; daily local token counter plus selected model context/max-output limits.
+- Identical concurrent translations share one request; a bounded FIFO queue (2 concurrent)
+  retries 429 responses with backoff, and validated DNS results are cached for 30 seconds.
 - Discord syntax preservation: code blocks, inline code, mentions, custom emojis, URLs.
 - Bounded context (configurable message count and per-message truncation) with an
   in-memory LRU cache; edits invalidate the cached entry.
@@ -99,6 +107,9 @@ pnpm inject                                  # installs this build into Discord
 | Include context | on | Recent channel messages used as tone context |
 | Context messages | 4 | 1–8 |
 | Auto-translate sent messages | off | Uses the outgoing language; adds latency to every send |
+| Auto-translate incoming messages | off | Uses the reading language; the chat bar button toggles it |
+| Detected models | — | “Detect models” lists chat models for the active provider; selecting one sets its model |
+| Daily usage | 0 | Local token counter for today (resets at local midnight) plus the selected model's detected context/max-output limits |
 
 API key, endpoint override and model override are stored separately per provider; switching
 provider restores that provider's values. Settings from older versions are migrated to the
@@ -122,7 +133,9 @@ Verification against Vencord is documented in [docs/testing.md](docs/testing.md)
 
 - Message content is sent to the configured translation endpoint only.
 - No analytics, no telemetry, no remote logging.
-- The cache lives in memory and is discarded when Discord restarts.
+- Translation cache, detected model lists and the DNS cache live in memory and are discarded
+  when Discord restarts. The daily token counter stores only day + token counts in plugin
+  settings, never message content.
 - The plugin never logs prompts, message content or API keys.
 
 ## License
