@@ -8,7 +8,7 @@ and Markdown are preserved. Code blocks, mentions, custom emojis, URLs, `@everyo
 timestamps and inline code are replaced by opaque tokens before the request and restored
 afterwards; the result is rendered with Discord's native Markdown parser.
 
-> Status: `0.4.1`. The plugin targets Vencord `main` at the commit pinned in
+> Status: `0.4.2`. The plugin targets Vencord `main` at the commit pinned in
 > [`vencord.lock.json`](vencord.lock.json); packaged releases are on the
 > [Releases](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases) page.
 

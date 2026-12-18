@@ -1,6 +1,6 @@
 # Checklist
 
-Estado verificado: 2026-12-18 · versión `0.4.1` · pin de Vencord `6955774`.
+Estado verificado: 2026-12-18 · versión `0.4.2` · pin de Vencord `6955774`.
 
 Regla: marca `- [x]` solo con evidencia de la misma sesión (comando ejecutado o
 `path:line`). Porcentaje de bloque = ítems marcados / ítems totales; global = suma
@@ -79,7 +79,7 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 - [x] Acciones fijadas por SHA y `permissions` mínimos.
 - [x] Lockfiles de pnpm y de Vencord versionados.
 - [x] Ruleset de tags `v*` sin bypass (deletion + update prohibidos).
-- [x] Release `v0.4.1` con `vencord-dist.zip`, `smartTranslate.zip`, `SmartTranslate-Setup.zip` y `SHA256SUMS`.
+- [x] Release `v0.4.2` con `vencord-dist.zip`, `smartTranslate.zip`, `SmartTranslate-Setup.zip` y `SHA256SUMS`.
 - [x] Atestación de procedencia del artefacto.
 - [x] Workflow de release reproducible desde el tag.
 - [x] Verificación de `index.tsx` antes de empaquetar.
@@ -99,7 +99,7 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 - [x] `docs/architecture.md`, `docs/testing.md`, `docs/security.md`, `docs/workflow.md`,
       `docs/upstream.md`, `docs/checklist.md`.
 - [x] `README.md` y `README.es.md`.
-- [x] `CHANGELOG.md` con `0.4.1` y `Unreleased`.
+- [x] `CHANGELOG.md` con `0.4.2` y `Unreleased`.
 - [x] Seis skills de proyecto documentadas en `docs/workflow.md` (test de invariantes).
 - [x] Agentes y comandos en `.opencode/`.
 - [x] Sin deriva doc ↔ código en seguridad, testing, instalación y presets.
@@ -116,7 +116,7 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 ## Deuda abierta
 
-Sin deuda del alcance `0.4.1`: D1-D8 cerradas el 2026-12-14.
+Sin deuda del alcance `0.4.2`: D1-D8 cerradas el 2026-12-14.
 
 Trabajo nuevo pendiente para próximas sesiones en `docs/roadmap.md` y `docs/pipeline.md`:
 pipeline de renderizado/traducción (P1-C2..C5), velocidad de envío/recepción (P1-L1) y
