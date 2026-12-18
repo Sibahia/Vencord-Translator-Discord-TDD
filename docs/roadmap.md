@@ -24,7 +24,7 @@ el 2026-12-16. Los ítems 1a, 1b, 2, 3, 5 y 1c se cerraron el 2026-12-17 en la r
 | # | Ítem | Estado | Depende de |
 | --- | --- | --- | --- |
 | 6.1 | `.vc-st-accessory` con superficie y borde nativos de Discord (`8px`) | Hecho | — |
-| 6.2 | Botones "original", "descartar" y "reintentar" uniformes y neutros | Hecho | — |
+| 6.2 | Botones "descartar" y "reintentar" uniformes y neutros (Original eliminado en 2026-12-18) | Hecho | — |
 | 6.4 | Bandera del idioma traducido | Hecho | — |
 | 6.3 | Aura rainbow en el botón del chat | Hecho | — |
 | 7 | API key, modelo y endpoint por proveedor + migración | Hecho | — |
@@ -51,14 +51,17 @@ el 2026-12-16. Los ítems 1a, 1b, 2, 3, 5 y 1c se cerraron el 2026-12-17 en la r
 
 ### 6.2 — Acciones de la tarjeta
 
-- Aceptación: "original", "descartar" y "reintentar" comparten métricas (padding,
-  `font-size`, radio) y estilo: fondo `--button-secondary-background` desde reposo,
-  borde `--border-subtle`, texto `--interactive-active`, hover
-  `--button-secondary-background-hover` con `transition: background-color 0.15s ease`;
-  la etiqueta de idioma usa `--background-tertiary` con `--text-muted`.
+- Aceptación: "descartar" y "reintentar" comparten métricas (padding, `font-size`, radio) y
+  estilo: fondo `--button-secondary-background` desde reposo, borde `--border-subtle`, texto
+  `--interactive-active`, hover `--button-secondary-background-hover` con
+  `transition: background-color 0.15s ease`; la etiqueta de idioma usa
+  `--background-tertiary` con `--text-muted`. El botón "Original" se eliminó el 2026-12-18
+  junto con su estado, su CSS y sus claves i18n.
 - Evidencia (2026-12-16): `.vc-st-badge` / `-muted` / `-interactive` en `styles.css`,
-  `ui/TranslationAccessory.tsx` (reintentar pasó de `link-button` a badge),
-  test `styles accessory actions as quiet native buttons`, `pnpm verify` verde.
+  `ui/TranslationAccessory.tsx` (reintentar pasó de `link-button` a badge), test
+  `styles accessory actions as quiet native buttons`, `pnpm verify` verde. Evidencia
+  2026-12-18: `tests/unit/styles.test.ts` ("removes the Original toggle and its stylesheet")
+  y `tests/unit/i18n.test.ts`.
 
 ### 6.4 — Bandera del idioma
 

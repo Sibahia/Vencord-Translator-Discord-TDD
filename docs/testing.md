@@ -4,7 +4,7 @@
 
 | Layer | What | Where | Network |
 | --- | --- | --- | --- |
-| Unit | sanitizer, prompt, context, cache, languages, i18n, stylesheet theme tokens, endpoints, credentials/migration, errors, engine, store, scheduler, auto-translate guards/tracker/history selection/modal-menu wiring, daily usage | `tests/unit` | none |
+| Unit | sanitizer, prompt, message content extraction, cache, languages, i18n, stylesheet/accessory layout contracts, endpoints, credentials/migration, errors, engine, store, scheduler, auto-translate guards/tracker/history selection/modal-menu wiring, daily usage | `tests/unit` | none |
 | Provider/native | adapter with mocked `fetch`, client cache, model catalog, probe, helper with injected DNS lookup and cache | `tests/unit` | none |
 | Release/installer | deterministic archives, checksums, release workflow assets; PowerShell installer flows with fake payload and CLI, non-interactive branch arguments, rollback, uninstall, dry run, SHA-256 verification | `tests/unit/release.test.ts`, `tests/unit/installer.test.ts` | localhost only for the download tests |
 | Evals (offline) | fixture invariants per prompt and sanitizer | `tests/evals/quality.test.ts` | none |
@@ -83,20 +83,19 @@ Last manual pass: 2026-12-17 (Windows desktop, Vencord pin `a2725546`).
 - text that already contains a placeholder-like token
 - RTL and emoji sequences
 - very long messages (4 000 characters)
-- prompt-injection attempts inside context messages
+- prompt-injection attempts inside the target message
 
 ## Quality evals
 
 `evals/cases.json` holds twelve cases, one per required situation (gamer slang, inside joke,
 sarcasm, profanity, mixed languages, fenced code with a URL, inline code, mentions, custom
-emoji, long message, RTL target, prompt injection in context). Schema:
+emoji, long message, RTL target, prompt injection in the target message). Schema:
 
 ```json
 {
   "id": "unique-slug",
   "tags": ["one required tag"],
   "targetLanguage": "es",
-  "context": [{ "author": "name", "content": "..." }],
   "message": "target message",
   "preserved": ["substrings that must survive byte for byte"],
   "forbiddenOutput": ["substrings a good translation must not contain"],
@@ -106,9 +105,9 @@ emoji, long message, RTL target, prompt injection in context). Schema:
 ```
 
 Offline (`pnpm eval`, also part of `pnpm test`) asserts, per case: lossless round trip, every
-preserved fragment tokenized and restored, one delimiter pair around the context, target
-language declared, prompt under 4 000 characters, and a compliant JSON answer parsed back to
-the exact original.
+preserved fragment tokenized and restored, one delimiter pair around the target message,
+target language declared, prompt under 4 000 characters, and a compliant JSON answer parsed
+back to the exact original.
 
 Live (`EVAL_ENDPOINT`, `EVAL_MODEL`, `EVAL_API_KEY` set, then `pnpm eval`) makes real calls and
 checks the same mechanical properties plus forbidden outputs and script. It is skipped in CI,
@@ -120,9 +119,9 @@ a key or a raw translation dump.
 - Coverage thresholds on `core/`, `providers/` and the desktop `native.ts` helper: 85%
   lines/statements/functions, 80% branches. `native.ts` stays Electron-free on purpose so it
   can be tested in Node; the handler accepts `unknown` as its IPC event.
-- Efficiency guards are tests: compact prompt budget (556-char system prompt, under 900 chars
-  with a full 200-char context entry), adaptive `max_tokens` bounds (256–1024), context count,
-  truncation, in-flight dedupe, scheduler concurrency and "cache hit makes no request".
+- Efficiency guards are tests: compact prompt budget (549-char system prompt, total under 700
+  chars for a typical message), adaptive `max_tokens` bounds (256–1024), no context payload,
+  in-flight dedupe, scheduler concurrency and "cache hit makes no request".
 - Suite target: under 5 seconds for the core suite; the PowerShell installer tests add a few
   seconds of `pwsh` process startup. It runs in one worker with `isolate: false`
   (`vitest.config.ts`): ~1.5 s instead of ~6.4 s for the core tests. No test uses `vi.mock`, and

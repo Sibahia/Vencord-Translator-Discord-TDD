@@ -41,7 +41,7 @@ emojis, URLs, RTL, very long text, placeholder-looking text and prompt injection
 ## Assertions that encode the design
 
 - Round-trip: `restore(sanitize(text)) === text`.
-- Efficiency: payload length, context count, truncation.
+- Efficiency: payload length, no context payload, truncation.
 - Cache: a second call with the same key performs no request.
 - Errors: 401 → unauthorized, 429 + Retry-After → rate-limit, 5xx → server, abort → aborted.
 

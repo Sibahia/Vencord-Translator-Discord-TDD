@@ -152,6 +152,18 @@ describe("engine", () => {
         expect(calls).toHaveLength(2);
     });
 
+    it("preserves exact line breaks and Markdown end to end", async () => {
+        const text = "\n### Plan\n- uno\n  - dos\n\n**negrita** y _cursiva_\n";
+        const { calls, provider } = recorder(() => jsonReply(text));
+        const result = await translate(
+            { provider, cache: freshCache(), createNonce: () => nonce },
+            { text, targetLanguage: "es" }
+        );
+
+        expect(calls[0]?.user).toContain(text);
+        expect(result.translation).toBe(text);
+    });
+
     it("reports dropped placeholders and skips the cache", async () => {
         const { calls, provider } = recorder(() => jsonReply("hola"));
         const deps = {

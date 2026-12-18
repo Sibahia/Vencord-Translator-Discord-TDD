@@ -5,10 +5,10 @@ import type { TranslationValue } from "../../plugin/src/smartTranslate/core/type
 
 const value: TranslationValue = { translation: "hola", sourceLanguage: "en", cached: false };
 
-function setup() {
+function setup(messageId = "m1") {
     const store = createTranslationStore();
     const listener = vi.fn();
-    store.subscribe(listener);
+    store.subscribe(messageId, listener);
     return { store, listener };
 }
 
@@ -76,10 +76,26 @@ describe("translation store", () => {
         expect(listener).toHaveBeenCalledTimes(2);
     });
 
+    it("notifies only subscribers of the affected message", () => {
+        const store = createTranslationStore();
+        const first = vi.fn();
+        const second = vi.fn();
+        store.subscribe("m1", first);
+        store.subscribe("m2", second);
+
+        store.publish("m1", { status: "loading", content: "hello", targetLanguage: "es" });
+        expect(first).toHaveBeenCalledOnce();
+        expect(second).not.toHaveBeenCalled();
+
+        store.publish("m2", null);
+        expect(first).toHaveBeenCalledOnce();
+        expect(second).toHaveBeenCalledOnce();
+    });
+
     it("stops notifying after unsubscribe", () => {
         const store = createTranslationStore();
         const listener = vi.fn();
-        const unsubscribe = store.subscribe(listener);
+        const unsubscribe = store.subscribe("m1", listener);
 
         store.publish("m1", { status: "loading", content: "hello", targetLanguage: "es" });
         unsubscribe();
@@ -91,9 +107,9 @@ describe("translation store", () => {
     it("completes the current notification when a listener unsubscribes another", () => {
         const store = createTranslationStore();
         const second = vi.fn();
-        const unsubscribeSecond = store.subscribe(second);
+        const unsubscribeSecond = store.subscribe("m1", second);
 
-        store.subscribe(() => unsubscribeSecond());
+        store.subscribe("m1", () => unsubscribeSecond());
         store.publish("m1", { status: "loading", content: "hello", targetLanguage: "es" });
 
         expect(second).toHaveBeenCalledOnce();

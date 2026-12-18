@@ -1,12 +1,13 @@
 # SmartTranslate
 
-Traductor contextual de Discord para [Vencord](https://github.com/Vendicated/Vencord).
+Traductor de Discord de un mensaje a la vez para [Vencord](https://github.com/Vendicated/Vencord).
 
-En lugar de traducir palabra por palabra, SmartTranslate envía los mensajes recientes del
-canal como *contexto de tono* al modelo y traduce solo el mensaje objetivo. La jerga, el
-sarcasmo, los memes, las groserías y la intención sobreviven a la traducción. Los bloques de
-código, menciones, emojis personalizados y URLs se reemplazan por tokens opacos antes de la
-petición y se restauran después.
+En lugar de traducir palabra por palabra, SmartTranslate envía solo el mensaje actual al
+modelo. La jerga, el sarcasmo, los memes, las groserías y la intención sobreviven a la
+traducción, y se conservan los saltos de línea y el Markdown. Los bloques de código,
+menciones, emojis personalizados, URLs, `@everyone`/`@here`, timestamps y código inline se
+reemplazan por tokens opacos antes de la petición y se restauran después; el resultado se
+renderiza con el parser nativo de Markdown de Discord.
 
 > Estado: `0.4.1`. El plugin apunta a Vencord `main` en el commit fijado en
 > [`vencord.lock.json`](vencord.lock.json); las versiones empaquetadas están en
@@ -14,8 +15,8 @@ petición y se restauran después.
 
 ## Características
 
-- Traducción contextual con cualquier endpoint compatible con OpenAI (presets Groq, Gemini
-  y OpenRouter, más endpoint personalizado).
+- Traducción de un mensaje a la vez con cualquier endpoint compatible con OpenAI (presets
+  Groq, Gemini y OpenRouter, más endpoint personalizado); no se envía historial del canal.
 - Cinco puntos de entrada: popover del mensaje, menú contextual, accesorio inline, botón de
   la barra de chat y auto-traducción antes de enviar.
 - Auto-traducción entrante opcional: el clic izquierdo en el botón de la barra de chat abre un
@@ -32,9 +33,12 @@ petición y se restauran después.
 - Las traducciones idénticas concurrentes comparten una petición; una cola FIFO acotada
   (2 simultáneas) reintenta 429 con backoff, y la caché DNS de resultados validados dura 30 s.
 - Preservación de sintaxis de Discord: bloques de código, código inline, menciones, emojis
-  personalizados y URLs.
-- Contexto acotado (cantidad de mensajes y truncado configurables) con caché LRU en memoria;
-  editar un mensaje invalida su entrada.
+  personalizados, URLs, timestamps y `@everyone`/`@here`; los saltos de línea y el Markdown
+  (`###`, listas, citas, negrita, cursiva, código) se conservan, y el accesorio renderiza la
+  salida parseada con las clases nativas `markup`/`messageContent` de Discord y estilos de
+  respaldo para listas, encabezados y código inline, en un layout en bloque, sin botón
+  Original, con suscripciones por mensaje y estados accesibles.
+- Caché LRU en memoria; editar un mensaje invalida su entrada.
 - Sin dependencias nuevas en Vencord, sin inferencia local, sin telemetría.
 
 ## Instalación
@@ -133,8 +137,6 @@ un aviso.
 | Idioma de la interfaz | Español | Español o English para ajustes, menús, avisos y errores |
 | Traducir mensajes recibidos a | Español | Idioma de lectura para el accesorio, menú y selección |
 | Traducir mis mensajes enviados a | Inglés | Idioma de salida al enviar |
-| Incluir contexto | sí | Mensajes recientes como contexto de tono |
-| Mensajes de contexto | 4 | 1–8 |
 | Auto-traducir al enviar | no | Usa el idioma de salida; añade latencia a cada envío |
 | Auto-traducir mensajes recibidos | no | Usa el idioma de lectura; solo mensajes nuevos tras activarlo. Clic en el botón de la barra de chat para opciones, clic derecho para alternar rápido |
 | Mensajes recientes al activar | 0 | 0–20; al guardar el modal de la barra de chat, traduce una sola vez hasta esta cantidad de mensajes existentes del canal actual |
@@ -161,7 +163,7 @@ La verificación contra Vencord está en [docs/testing.md](docs/testing.md).
 
 ## Privacidad
 
-- El contenido de los mensajes solo se envía al endpoint de traducción configurado.
+- Solo se envía al endpoint de traducción configurado el mensaje que se está traduciendo.
 - Sin analíticas, sin telemetría, sin logs remotos.
 - La caché de traducciones, las listas de modelos detectados y la caché DNS viven en memoria y
   se descartan al reiniciar Discord. El contador diario de tokens guarda solo día + contadores

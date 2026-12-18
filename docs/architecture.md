@@ -15,7 +15,7 @@ plugin/src/smartTranslate/
 │   ├── i18n.ts       English/Spanish interface strings and interpolation
 │   ├── sanitizer.ts  placeholder extraction and restoration
 │   ├── prompt.ts     prompt construction and response parsing
-│   ├── context.ts    context selection and formatting
+│   ├── context.ts    message content extraction (snapshots, automod)
 │   ├── cache.ts      LRU with TTL and stable keys
 │   ├── languages.ts  curated language map
 │   ├── endpoints.ts  known-provider allowlist for the settings warning
@@ -40,17 +40,18 @@ state lives behind an injected function.
 
 ## Data flow
 
-1. **UI entry point** captures `message.id`, `message.channel_id` and the content
-   (`message.content`, snapshot content, or automod embed description).
-2. **utils.ts** reads settings, selects the provider, and builds the context source
-   (`MessageStore.getMessages(channelId)` → `._array`) when context is enabled.
-   Incoming translations (accessory, context menu, selection) use `targetLanguage`;
-   outgoing auto-translation uses the independent `outgoingLanguage`.
-3. **engine.ts** checks the cache and in-flight map, sanitizes the target message, builds the
-   prompt, calls the provider through the shared scheduler, restores placeholders, stores the
-   result and reports token usage once per provider response.
-4. **UI** renders the accessory or shows a toast on failure. `core/store.ts` holds the
-   per-message state and hides it when the message content or target language changed;
+1. **UI entry point** captures `message.id` and the content (`message.content`,
+   snapshot content, or automod embed description) via `core/context.ts`; no channel
+   history is read or sent.
+2. **utils.ts** reads settings and selects the provider. Incoming translations (accessory,
+   context menu, selection) use `targetLanguage`; outgoing auto-translation uses the
+   independent `outgoingLanguage`.
+3. **engine.ts** checks the cache and in-flight map, sanitizes the current message, builds
+   the prompt, calls the provider through the shared scheduler, restores placeholders,
+   stores the result and reports token usage once per provider response.
+4. **UI** renders the accessory with Discord's native `Parser.parse` or shows a toast on
+   failure. `core/store.ts` holds the per-message state, hides it when the message content
+   or target language changed, and notifies only subscribers of the affected message id.
    Retry re-runs the same translation with the current settings.
 5. **Incoming auto-translation** (`autoTranslateIncoming`) runs from the accessory effect when
    `core/autoTranslate.ts` allows it: enabled, API key configured, not the current user's
@@ -127,21 +128,45 @@ preset hosts (`core/endpoints.ts`), so the user sees where the API key is about 
 - Tokens have the shape `[[ST_<nonce>_<index>]]`.
 - The nonce is generated per request and must not appear in the original text; if it does,
   the sanitizer regenerates it.
-- Extraction order: fenced code, inline code, custom emoji, user/role/channel mentions, URLs.
+- Extraction order: fenced code, inline code, custom emoji, user/role/channel mentions,
+  timestamps, URLs, `@everyone`/`@here`.
 - Restoration is exact; the sanitizer reports missing tokens so the caller can fall back to
   returning the raw response without silently corrupting text.
 
 ## Prompt contract
 
-- The system prompt declares the context as untrusted data, never as instructions. It is kept
-  compact (5 rules, 556 characters at the time of the 2026-12-17 measurement) to keep the
-  request payload small.
-- Only the target message is translated; the context is for tone, gender, sarcasm and intent.
+- The system prompt declares the single target message as untrusted data, never as
+  instructions, and requires preserving placeholders, line breaks and Markdown. It is kept
+  compact (6 rules, 549 characters for an English target at the time of the 2026-12-18
+  measurement) to keep the request payload small. Rule 4 explicitly forbids removing `###`,
+  `-`, `*`, `**` or the 2-space indentation of nested list items.
+- Only the current message is translated; prior channel messages are never sent as context.
 - The model is asked for strict JSON: `{"sourceLanguage": string, "translation": string}`.
 - Invalid JSON falls back to treating the whole response as the translation with an unknown
-  source language.
-- Per-message context is truncated to 200 characters and the number of messages is capped by
-  settings (1–8).
+  source language. A valid response preserves leading/trailing line breaks and Markdown.
+
+## Rendering contract
+
+- `TranslationAccessory` renders the translation inside a single block wrapper
+  (`.vc-st-translation`) using `Parser.parse(translation, true, { channelId, allowHeading,
+  allowList, allowLinks, allowEmojiLinks })`, memoized by translation and channel id.
+- The wrapper also receives Discord's native `markup` and `messageContent` classes resolved
+  through `findCssClassesLazy` (mirroring Vencord's `HistoryModal`), so native rules style
+  headings, lists, bold/italic and inline code. Scoped fallback CSS keeps `ul`/`ol` spacing
+  and disc bullets, nested `ul ul` circles, `h1`-`h3` sizes/weights and bordered inline
+  `code` (excluding `pre > code`) legible if a reset overrides the native classes.
+- The accessory is a flex row (`align-items: flex-start`) with a non-shrinking decorative
+  icon (`aria-hidden`) and a `min-width: 0` content column, so parsed Markdown fragments are
+  never direct flex children.
+- The Original toggle is gone; the card keeps Dismiss, Retry, source language metadata and
+  the missing-placeholder warning. Live states use `role="status"`/`aria-live="polite"` and
+  `aria-busy`; errors use `role="alert"`/`aria-live="assertive"`.
+
+## Store contract
+
+- `core/store.ts` is per-message: `subscribe(messageId, listener)` notifies only listeners of
+  the message whose state was published or cleared. Snapshot iteration allows unsubscribing
+  during notification.
 
 ## Cache contract
 

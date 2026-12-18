@@ -2,7 +2,7 @@
   "name": "smarttranslate",
   "version": "0.4.1",
   "private": true,
-  "description": "Contextual LLM translator for Discord, shipped as a Vencord userplugin",
+  "description": "Single-message LLM translator for Discord, shipped as a Vencord userplugin",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "packageManager": "pnpm@11.24.0",

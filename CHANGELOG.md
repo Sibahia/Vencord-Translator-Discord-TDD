@@ -6,6 +6,33 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Changed
+
+- Translation is now strictly 1:1: previous channel messages are no longer sent as context
+  and the `includeContext` / `contextMessages` settings, `selectContext` and `[CONTEXT]`
+  prompt block were removed.
+- Prompt now requires preserving every line break and Markdown exactly (`###`, `-`, `*`,
+  `**`, `_`, `||`, backticks, links) and explicitly forbids removing Markdown prefixes,
+  bold markers or the 2-space indentation of nested list items, and `parseResponse` preserves
+  meaningful leading and trailing line breaks instead of trimming the translation.
+- Sanitizer also protects `@everyone` and `@here` with per-request nonce tokens.
+- The translation accessory now renders parsed output through Discord's native
+  `Parser.parse` (headings, lists, links and emoji links) inside a single block wrapper
+  carrying Discord's native `markup` and `messageContent` classes plus scoped fallback CSS
+  for lists, headings and inline code, memoized by translation and channel id. The card is a
+  flex row with a fixed decorative icon
+  and a `min-width: 0` content column; live states expose `role="status"`, `aria-live` and
+  `aria-busy`, and decorative icons are `aria-hidden`.
+- Translation store subscriptions are per message id, so publishing or clearing one entry
+  notifies only the affected accessory; callers subscribe with `subscribe(messageId,
+  listener)`.
+
+### Removed
+
+- The **Original** toggle on translated messages, its `.vc-st-original` CSS and the
+  `accessory.original` / `accessory.hideOriginal` i18n keys. Dismiss, Retry, source-language
+  metadata and the missing-placeholder warning remain.
+
 ## [0.4.1] - 2026-12-17
 
 ### Changed

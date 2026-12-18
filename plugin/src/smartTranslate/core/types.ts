@@ -17,12 +17,6 @@ export interface MessageLike {
     embeds?: Array<{ type?: string; rawDescription?: string }> | null;
 }
 
-/** One context line, already reduced to `author` + `content`. */
-export interface ContextEntry {
-    author: string;
-    content: string;
-}
-
 /** Minimal abort signal shape, so `core/` does not depend on DOM lib types. */
 export interface AbortSignalLike {
     readonly aborted: boolean;

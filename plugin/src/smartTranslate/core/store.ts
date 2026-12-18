@@ -1,8 +1,9 @@
 /*
  * SmartTranslate — per-message translation state.
  *
- * Pure in-memory store: no React, no Vencord, no DOM. The UI subscribes and
- * re-reads; the content and target-language gates hide stale translations.
+ * Pure in-memory store: no React, no Vencord, no DOM. The UI subscribes per
+ * message and re-reads; the content and target-language gates hide stale
+ * translations.
  */
 
 import type { TranslationErrorKind } from "./errors";
@@ -21,12 +22,13 @@ export interface TranslationStore {
      * and, when provided, the same target language.
      */
     get(messageId: string, content: string, targetLanguage?: string): TranslationState | undefined;
-    subscribe(listener: () => void): () => void;
+    /** Subscribes to publishes and clears for one message id only. */
+    subscribe(messageId: string, listener: () => void): () => void;
 }
 
 export function createTranslationStore(): TranslationStore {
     const states = new Map<string, TranslationState>();
-    const listeners = new Set<() => void>();
+    const listeners = new Map<string, Set<() => void>>();
 
     return {
         publish(messageId, state) {
@@ -34,7 +36,7 @@ export function createTranslationStore(): TranslationStore {
             else states.delete(messageId);
 
             // Snapshot: a listener may unsubscribe during the notification.
-            for (const listener of Array.from(listeners)) listener();
+            for (const listener of Array.from(listeners.get(messageId) ?? [])) listener();
         },
 
         get(messageId, content, targetLanguage) {
@@ -44,10 +46,17 @@ export function createTranslationStore(): TranslationStore {
             return state;
         },
 
-        subscribe(listener) {
-            listeners.add(listener);
+        subscribe(messageId, listener) {
+            let messageListeners = listeners.get(messageId);
+            if (!messageListeners) {
+                messageListeners = new Set();
+                listeners.set(messageId, messageListeners);
+            }
+            messageListeners.add(listener);
+
             return () => {
-                listeners.delete(listener);
+                messageListeners.delete(listener);
+                if (messageListeners.size === 0) listeners.delete(messageId);
             };
         }
     };

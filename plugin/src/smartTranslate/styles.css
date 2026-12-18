@@ -6,10 +6,9 @@
 /* Translation card: a neutral surface built only from Discord's semantic tokens so it
    follows the active theme (Light, Dark, Midnight/Onyx or custom Vencord themes). */
 .vc-st-accessory {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 6px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
     width: fit-content;
     max-width: 100%;
     margin-top: 6px;
@@ -20,7 +19,6 @@
     color: var(--text-default, currentColor);
     font-size: 0.9375rem;
     line-height: 1.35;
-    white-space: pre-wrap;
 }
 
 .vc-st-accessory-error {
@@ -30,6 +28,63 @@
 .vc-st-accessory-icon {
     flex: 0 0 auto;
     color: var(--interactive-normal, #949ba4);
+}
+
+.vc-st-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+}
+
+/* One block wrapper for all parsed Markdown; never put fragments directly in a flex row. */
+.vc-st-translation {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Fallback for Discord's native markup/messageContent classes on the wrapper: keeps
+   headings, nested lists and inline code legible even if Discord's reset overrides them. */
+.vc-st-translation ul,
+.vc-st-translation ol {
+    list-style: disc;
+    padding-left: 1.5em;
+    margin: 4px 0;
+}
+
+.vc-st-translation ul ul {
+    list-style-type: circle;
+}
+
+.vc-st-translation h1,
+.vc-st-translation h2,
+.vc-st-translation h3 {
+    font-weight: 700;
+    margin: 8px 0 4px;
+}
+
+.vc-st-translation h1 {
+    font-size: 1.5em;
+}
+
+.vc-st-translation h2 {
+    font-size: 1.25em;
+}
+
+.vc-st-translation h3 {
+    font-size: 1.05em;
+}
+
+.vc-st-translation :not(pre) > code {
+    background: var(--background-secondary-alt, rgba(255, 255, 255, 0.06));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    border-radius: 4px;
+    padding: 0.1em 0.3em;
+    font-family: var(--font-code);
 }
 
 .vc-st-meta {
@@ -78,16 +133,6 @@
 .vc-st-badge-interactive:focus-visible {
     background: var(--button-secondary-background-hover, rgba(255, 255, 255, 0.14));
     color: var(--interactive-active, var(--text-default, currentColor));
-}
-
-.vc-st-original {
-    display: block;
-    width: 100%;
-    padding-left: 8px;
-    border-left: 2px solid var(--text-muted, var(--text-subtle, currentColor));
-    color: var(--text-muted, var(--text-subtle, currentColor));
-    font-size: 0.8125rem;
-    white-space: pre-wrap;
 }
 
 .vc-st-warning {

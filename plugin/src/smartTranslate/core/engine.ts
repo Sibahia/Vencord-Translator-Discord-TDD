@@ -13,7 +13,6 @@ import { createSafeNonce, restore, sanitize } from "./sanitizer";
 import type { RequestScheduler } from "./scheduler";
 import type {
     ChatCompletionClient,
-    ContextEntry,
     TokenUsage,
     TranslationValue
 } from "./types";
@@ -35,7 +34,6 @@ export interface EngineDeps {
 export interface TranslateInput {
     text: string;
     targetLanguage: string;
-    context?: readonly ContextEntry[];
     /** Provider and model, so a configuration change cannot reuse results. */
     namespace?: string;
     signal?: { readonly aborted: boolean };
@@ -45,8 +43,8 @@ export async function translate(
     deps: EngineDeps,
     input: TranslateInput
 ): Promise<TranslationValue> {
-    const text = input.text.trim();
-    if (text === "") throw new TranslationError("bad-response");
+    const text = input.text;
+    if (text.trim() === "") throw new TranslationError("bad-response");
 
     const maxChars = deps.maxChars ?? DEFAULT_MAX_MESSAGE_CHARS;
     if (text.length > maxChars) throw new TranslationError("too-long");
@@ -62,7 +60,6 @@ export async function translate(
         const nonce = (deps.createNonce ?? createSafeNonce)(text);
         const sanitized = sanitize(text, nonce);
         const prompt = buildPrompt({
-            context: input.context ?? [],
             message: sanitized.text,
             targetLanguage: languageName(input.targetLanguage),
             nonce

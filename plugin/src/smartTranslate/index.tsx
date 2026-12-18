@@ -90,11 +90,11 @@ export default definePlugin({
         render: SmartTranslateChatBarButton
     },
 
-    async onBeforeMessageSend(channelId, message) {
+    async onBeforeMessageSend(_channelId, message) {
         if (!settings.store.autoTranslate) return;
         if (!message.content) return;
 
-        const translated = await translateOutgoing(message.content, channelId);
+        const translated = await translateOutgoing(message.content);
         if (translated) message.content = translated;
     }
 });

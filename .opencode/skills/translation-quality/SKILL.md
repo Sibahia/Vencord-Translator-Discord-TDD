@@ -1,6 +1,6 @@
 ---
 name: Translation quality
-description: Rubric, fixtures and evaluation budget for contextual translation quality
+description: Rubric, fixtures and evaluation budget for single-message translation quality
 ---
 
 # Translation quality
@@ -18,13 +18,14 @@ Score each dimension 0–2; a release needs at least 10/12 on the fixture set.
 
 ## Fixture set
 
-Required cases: gamer slang, inside joke needing context, sarcasm, profanity, mixed
+Required cases: gamer slang, standalone inside joke, sarcasm, profanity, mixed
 Spanish/English, fenced code with a URL inside, inline code, mentions, custom emoji, long
-message, RTL, prompt-injection attempt in context.
+message, RTL, prompt-injection attempt inside the target message.
 
-Each case stores: context messages, target message, target language, expected properties
-(not a single golden string), and forbidden outputs (e.g. translated code, censored profanity).
-The executable set lives in `evals/cases.json`; one case per required situation, tagged.
+Each case stores: target message, target language, expected properties (not a single golden
+string), preserved fragments and forbidden outputs (e.g. translated code, censored profanity).
+No prior channel context is stored or sent. The executable set lives in `evals/cases.json`;
+one case per required situation, tagged.
 
 ## Harness
 
@@ -50,13 +51,15 @@ EVAL_ENDPOINT=... EVAL_MODEL=... EVAL_API_KEY=... pnpm eval   # live, manual onl
 
 Any change to `core/prompt.ts` must:
 
-1. Keep the context declared as untrusted data.
-2. Keep the JSON output contract.
+1. Keep the target message declared as untrusted data inside nonce delimiters.
+2. Keep the JSON output contract and require preserving placeholders, line breaks and Markdown,
+   explicitly forbidding removal of `###`, `-`, `*`, `**` and the 2-space indentation of
+   nested list items.
 3. Add or update fixtures for the behavior it claims to improve.
 4. Show before/after on the fixture set, not a single example.
 
 ## Cost guard
 
-- Context: at most 8 messages, 200 characters each.
+- No prior channel messages are sent; only the target message is included in the request.
 - Target message: reject above the configured maximum instead of truncating silently.
 - Log token usage only as aggregate numbers, never message content.

@@ -16,6 +16,8 @@ import { openAutoTranslateContextMenu } from "./AutoTranslateMenu";
 
 export const SmartTranslateIcon: IconComponent = ({ height = 20, width = 20, className }) => (
     <svg
+        aria-hidden="true"
+        focusable="false"
         viewBox="0 96 960 960"
         height={height}
         width={width}
