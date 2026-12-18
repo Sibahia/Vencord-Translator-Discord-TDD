@@ -51,6 +51,15 @@ describe("sanitizer", () => {
         expect(isLossless(text, nonce)).toBe(true);
     });
 
+    it("rejects a candidate that already appears anywhere in the text, including framing", () => {
+        const text = "mentions <<<deadbeef lookalike";
+        const candidates = ["deadbeef", "cafe01"];
+        let index = 0;
+        const nonce = createSafeNonce(text, () => candidates[index++] ?? "cafe01");
+
+        expect(nonce).toBe("cafe01");
+    });
+
     it("gives up when every candidate collides", () => {
         expect(() => createSafeNonce("[[ST_deadbeef_0]]", () => "deadbeef"))
             .toThrow(/unusable/i);

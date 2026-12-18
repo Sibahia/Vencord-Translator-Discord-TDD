@@ -52,7 +52,7 @@ export function createNonce(): string {
 export function createSafeNonce(text: string, next: () => string = createNonce): string {
     for (let attempt = 0; attempt < 5; attempt++) {
         const nonce = next();
-        if (NONCE_SHAPE.test(nonce) && !text.includes(`[[ST_${nonce}_`)) return nonce;
+        if (NONCE_SHAPE.test(nonce) && !text.includes(nonce)) return nonce;
     }
     throw new TranslationError("bad-response");
 }

@@ -1,12 +1,13 @@
 /*
  * SmartTranslate — orchestration.
  *
- * sanitize → cache check → provider → parse → restore → cache store.
+ * sanitize → cache check → provider → parse → strip framing → restore → cache store.
  * Dependencies are injected: this module never imports Vencord, React or the DOM.
  */
 
 import { createCache, hashKey, type Cache } from "./cache";
 import { TranslationError } from "./errors";
+import { stripResponseFraming } from "./framing";
 import { languageName } from "./languages";
 import { buildPrompt, parseResponse } from "./prompt";
 import { createSafeNonce, restore, sanitize } from "./sanitizer";
@@ -77,7 +78,8 @@ export async function translate(
         if (completion.usage && deps.onUsage) deps.onUsage(completion.usage);
 
         const parsed = parseResponse(completion.content);
-        const restored = restore(parsed.translation, sanitized.tokens, nonce);
+        const translation = stripResponseFraming(parsed.translation, nonce);
+        const restored = restore(translation, sanitized.tokens, nonce);
 
         const value: TranslationValue = {
             translation: restored.text,

@@ -40,6 +40,16 @@ describe("prompt", () => {
         expect(system).toContain("strict JSON");
     });
 
+    it("forbids copying source words that are valid in the target language", () => {
+        const { system } = buildPrompt({
+            message: "yo",
+            targetLanguage: "English",
+            nonce
+        });
+
+        expect(system).toMatch(/never copy source words valid in target/i);
+    });
+
     it("forbids dropping Markdown prefixes, bold markers and nested-list indentation", () => {
         const { system } = buildPrompt({
             message: "hola",

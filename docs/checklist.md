@@ -119,9 +119,10 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 Sin deuda del alcance `0.4.1`: D1-D8 cerradas el 2026-12-14.
 
 Trabajo nuevo pendiente para próximas sesiones en `docs/roadmap.md` y `docs/pipeline.md`:
-pipeline de renderizado/traducción (P1-C1..C5), velocidad de envío/recepción (P1-L1) y
-calidad de traducción (P1-Q1, P1-Q2). P1-R1 quedó hecho en el PR #23 (2026-12-18). No altera
-el porcentaje del alcance actual.
+pipeline de renderizado/traducción (P1-C2..C5), velocidad de envío/recepción (P1-L1) y
+calidad de traducción (P1-Q1, P1-Q2 y la eval live manual pendiente de P1-Q3). P1-C1, P1-C6
+y P1-R1 quedaron hechos el 2026-12-18; P1-Q3 está implementado en código con `pnpm verify`
+verde. No altera el porcentaje del alcance actual.
 
 ## Definición de "listo para usuarios"
 

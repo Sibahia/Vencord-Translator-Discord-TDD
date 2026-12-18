@@ -15,9 +15,11 @@ plugin/src/smartTranslate/
 │   ├── i18n.ts       English/Spanish interface strings and interpolation
 │   ├── sanitizer.ts  placeholder extraction and restoration
 │   ├── prompt.ts     prompt construction and response parsing
+│   ├── framing.ts    response delimiter guard (strip or reject leaked nonce framing)
 │   ├── context.ts    message content extraction (snapshots, automod)
 │   ├── cache.ts      LRU with TTL and stable keys
 │   ├── languages.ts  curated language map
+│   ├── outgoing.ts   outgoing placeholder and edit guards
 │   ├── endpoints.ts  known-provider allowlist for the settings warning
 │   ├── store.ts      per-message translation state (loading/ready/error)
 │   ├── autoTranslate.ts  incoming auto-translate guards and dismissals
@@ -47,8 +49,9 @@ state lives behind an injected function.
    context menu, selection) use `targetLanguage`; outgoing auto-translation uses the
    independent `outgoingLanguage`.
 3. **engine.ts** checks the cache and in-flight map, sanitizes the current message, builds
-   the prompt, calls the provider through the shared scheduler, restores placeholders,
-   stores the result and reports token usage once per provider response.
+   the prompt, calls the provider through the shared scheduler, strips leaked response
+   framing, restores placeholders, stores the result and reports token usage once per
+   provider response.
 4. **UI** renders the accessory with Discord's native `Parser.parse` or shows a toast on
    failure. `core/store.ts` holds the per-message state, hides it when the message content
    or target language changed, and notifies only subscribers of the affected message id.
@@ -130,20 +133,38 @@ preset hosts (`core/endpoints.ts`), so the user sees where the API key is about 
   the sanitizer regenerates it.
 - Extraction order: fenced code, inline code, custom emoji, user/role/channel mentions,
   timestamps, URLs, `@everyone`/`@here`.
-- Restoration is exact; the sanitizer reports missing tokens so the caller can fall back to
-  returning the raw response without silently corrupting text.
+- Restoration is exact. Missing tokens are reported via `missingPlaceholders`; incoming
+  translations surface the accessory warning and outgoing translations refuse to replace the
+  message (see Outgoing send contract).
+
+## Outgoing send contract
+
+- `core/outgoing.ts` is pure. `resolveOutgoingTranslation(value)` returns `null` when
+  `missingPlaceholders` is non-empty; `translateOutgoing` then shows the
+  `toast.outgoingMissingPlaceholders` warning and returns `null`, so the original message is
+  kept.
+- `applyOutgoingTranslation(message, translate)` captures `message.content`, skips empty or
+  whitespace-only content, awaits the translation and assigns `message.content` only when the
+  translation is non-null and the current content still equals the captured original.
+  `onBeforeMessageSend` delegates to it, so edits made while the request is in flight are
+  never overwritten.
 
 ## Prompt contract
 
 - The system prompt declares the single target message as untrusted data, never as
   instructions, and requires preserving placeholders, line breaks and Markdown. It is kept
-  compact (6 rules, 549 characters for an English target at the time of the 2026-12-18
-  measurement) to keep the request payload small. Rule 4 explicitly forbids removing `###`,
+  compact (6 rules, 557 characters for an English target at the time of the 2026-12-18
+  measurement) to keep the request payload small. Rule 2 forbids copying source words merely
+  because they are valid in the target language. Rule 4 explicitly forbids removing `###`,
   `-`, `*`, `**` or the 2-space indentation of nested list items.
 - Only the current message is translated; prior channel messages are never sent as context.
 - The model is asked for strict JSON: `{"sourceLanguage": string, "translation": string}`.
 - Invalid JSON falls back to treating the whole response as the translation with an unknown
   source language. A valid response preserves leading/trailing line breaks and Markdown.
+- `core/framing.ts` removes one exact outer `<<<nonce` / `nonce>>>` pair and its separator
+  newlines before placeholder restoration. Any other nonce delimiter occurrence, an
+  unbalanced pair or an empty result throws `TranslationError("bad-response")` before the
+  cache or UI; generic `<<<`/`>>>` without the nonce stay untouched.
 
 ## Rendering contract
 

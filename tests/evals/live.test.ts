@@ -13,6 +13,7 @@ import {
     createOpenAiCompatibleClient,
     type FetchLike
 } from "../../plugin/src/smartTranslate/providers/openaiCompatible";
+import { echoesSource } from "./echo";
 
 interface EvalCase {
     id: string;
@@ -22,6 +23,7 @@ interface EvalCase {
     preserved: string[];
     forbiddenOutput: string[];
     script: "arabic" | null;
+    mustDifferFromSource?: boolean;
     notes: string;
 }
 
@@ -74,6 +76,11 @@ describe.skipIf(!enabled)("live translation evals", () => {
             if (fixture.script === "arabic") {
                 expect(/[\u0600-\u06FF]/.test(value.translation), `${fixture.id} is not Arabic script`)
                     .toBe(true);
+            }
+
+            if (fixture.mustDifferFromSource) {
+                expect(echoesSource(fixture.message, value.translation), `${fixture.id} echoed the source`)
+                    .toBe(false);
             }
         }, 30_000);
     }

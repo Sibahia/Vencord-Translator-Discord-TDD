@@ -12,6 +12,7 @@ import { Menu } from "@webpack/common";
 
 import { messageContent } from "./core/context";
 import { resolveLocale, t } from "./core/i18n";
+import { applyOutgoingTranslation } from "./core/outgoing";
 import { settings } from "./settings";
 import { SmartTranslateChatBarButton, SmartTranslateIcon } from "./ui/ChatBarButton";
 import { TranslationAccessory } from "./ui/TranslationAccessory";
@@ -92,9 +93,7 @@ export default definePlugin({
 
     async onBeforeMessageSend(_channelId, message) {
         if (!settings.store.autoTranslate) return;
-        if (!message.content) return;
 
-        const translated = await translateOutgoing(message.content);
-        if (translated) message.content = translated;
+        await applyOutgoingTranslation(message, translateOutgoing);
     }
 });

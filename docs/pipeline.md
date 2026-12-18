@@ -42,33 +42,34 @@ Puntos frágiles observados:
    nativo; `utils.ts:103-104` reutiliza clientes y catálogo de modelos.
 2. `utils.ts:116-137` llama al motor solo con el mensaje objetivo y el idioma destino; no se
    envían mensajes previos del canal ni existe ya el bloque `[CONTEXT]`.
-3. `core/engine.ts:44-112`:
+3. `core/engine.ts`:
    - valida texto y límite de 4 000 caracteres;
-   - busca en caché con clave `hash(namespace, targetLanguage, text)` (`:56`);
-   - deduplica peticiones concurrentes idénticas (`:100-111`);
+   - busca en caché con clave `hash(namespace, targetLanguage, text)`;
+   - deduplica peticiones concurrentes idénticas;
    - sanitiza placeholders con nonce por petición (`core/sanitizer.ts:60-80`), construye el
      prompt (`core/prompt.ts:20-45`), llama al proveedor vía scheduler y parsea la respuesta
      (`core/prompt.ts:84-102`);
-   - restaura placeholders y guarda en caché solo si no faltan tokens (`:82-97`).
+   - quita delimitadores de encuadre filtrados (`core/framing.ts`), restaura placeholders y
+     guarda en caché solo si no faltan tokens ni se rechazó la respuesta.
 4. `core/prompt.ts:20-45` declara el mensaje objetivo como dato no confiable, pide JSON estricto
-   y exige conservar placeholders, saltos de línea y Markdown exacto (el prompt queda en 549
-   caracteres para un destino inglés). `core/sanitizer.ts:60-100` protege código, menciones,
-   timestamps, URLs, emojis, `@everyone` y `@here`.
+   y exige conservar placeholders, saltos de línea y Markdown exacto sin copiar palabras fuente
+   válidas en destino (el prompt queda en 557 caracteres para un destino inglés).
+   `core/framing.ts` quita un único par externo `<<<nonce` / `nonce>>>`; cualquier otro
+   delimitador con nonce falla como `bad-response` antes de restaurar o cachear.
+   `core/sanitizer.ts:60-100` protege código, menciones, timestamps, URLs, emojis,
+   `@everyone` y `@here`.
 5. `core/scheduler.ts:36-97` limita a 2 peticiones concurrentes con cola FIFO y solo reintenta
    `rate-limit` (máximo 2 veces, `Retry-After` acotado a 30 s, backoff desde 500 ms).
 6. `providers/openaiCompatible.ts:146-190` llama al endpoint OpenAI-compatible, mide `usage` y
    convierte errores HTTP/red en `TranslationError`; `openaiCompatible.ts:165-178` acepta
    `signal`, pero la UI nunca lo crea y en web no hay timeout propio.
-7. `utils.ts:249-272` publica loading/ready/error por mensaje; `utils.ts:279-290` traduce la
-   salida antes de enviar (`index.tsx:93-99`); `utils.ts:292-302` traduce selecciones.
+7. `utils.ts:249-272` publica loading/ready/error por mensaje; `utils.ts:280-296` traduce la
+   salida antes de enviar (`index.tsx:94-98`) con `resolveOutgoingTranslation` y aviso
+   `toast.outgoingMissingPlaceholders` si faltan placeholders; `utils.ts:298-309` traduce
+   selecciones.
 
 Puntos frágiles observados:
 
-- La salida ignora `missingPlaceholders`: si el modelo pierde una mención, URL o código, el
-  mensaje se envía corrupto sin aviso (`utils.ts:279-290`).
-- Si el usuario edita el mensaje mientras la traducción de salida está en vuelo,
-  `onBeforeMessageSend` sobrescribe el contenido nuevo sin comprobar que siga siendo el texto
-  traducido (`index.tsx:93-99`).
 - Dos traducciones solapadas del mismo mensaje pueden publicar fuera de orden: el store solo
   filtra por contenido e idioma, no por versión de petición (`utils.ts:249-272`,
   `core/store.ts:40-44`).
@@ -93,10 +94,13 @@ mensajes, prompts ni `Authorization`.
 
 ### Correctitud
 
-- **P1-C1 Salida segura.** Si hay `missingPlaceholders`, `translateOutgoing` no envía el texto
-  parcial: devuelve `null`, conserva el original y muestra aviso. `onBeforeMessageSend` solo
-  sustituye `message.content` si sigue siendo el texto traducido. Archivos: `utils.ts:279-290`,
-  `index.tsx:93-99`. Aceptación: tests con placeholder faltante y edición durante el envío.
+- **P1-C1 Salida segura — Hecho (2026-12-18).** `core/outgoing.ts` expone
+  `resolveOutgoingTranslation` (devuelve `null` si hay `missingPlaceholders`) y
+  `applyOutgoingTranslation` (solo sustituye `message.content` si sigue siendo el texto
+  original capturado antes del `await`); `utils.ts` muestra el aviso
+  `toast.outgoingMissingPlaceholders` (EN/ES) y conserva el original; `index.tsx` delega en
+  la guarda. Evidencia: `tests/unit/outgoing.test.ts`, `pnpm verify`, `pnpm test:coverage` y
+  matriz `.vencord` verdes (`test:ts`, `lint`, `buildStandalone --dev`).
 - **P1-C2 Respuestas tardías.** Añadir generación/versión por mensaje y descartar la respuesta
   de una petición que ya fue reemplazada; publicar solo si coincide contenido, idioma y
   configuración vigentes. Archivos: `utils.ts:249-272`, `core/store.ts:40-44`. Aceptación:
@@ -115,6 +119,14 @@ mensajes, prompts ni `Authorization`.
   endpoint/key (sin guardar secretos en claro), o corregir la promesa de
   `docs/architecture.md:173-176`. Archivos: `core/engine.ts:56`, `docs/architecture.md`,
   `tests/unit/engine.test.ts`. Aceptación: test de invalidación y doc actualizado.
+- **P1-C6 Fuga de delimitadores con nonce — Hecho (2026-12-18).** `core/framing.ts`
+  (`stripResponseFraming`) quita un único par externo `<<<nonce` / `nonce>>>` y sus saltos
+  separadores; cualquier otro delimitador con nonce, par desbalanceado o resultado vacío
+  lanza `bad-response` antes de restaurar o cachear. `core/engine.ts` lo aplica tras
+  `parseResponse` y antes de `restore`; `createSafeNonce` rechaza cualquier aparición del
+  nonce en el texto fuente. Evidencia: `tests/unit/framing.test.ts` y casos en
+  `tests/unit/engine.test.ts` y `sanitizer.test.ts`; `pnpm verify`, `pnpm test:coverage` y
+  matriz `.vencord` verdes.
 
 ### Renderizado
 
@@ -160,10 +172,18 @@ mensajes, prompts ni `Authorization`.
   Archivos: `core/prompt.ts`, `evals/cases.json`, `docs/prompts.md`, skill `translation-quality`.
   Aceptación: fixtures nuevos (`vocative`, `slang-mismatch`) y mejora medida en live eval; sin
   superar el presupuesto de prompt.
+- **P1-Q3 Eco de palabras ambiguas — Parcial (2026-12-18).** `core/prompt.ts` regla 2
+  prohíbe copiar palabras fuente válidas en destino y el prompt queda en 557 caracteres;
+  `evals/cases.json` añade `ambiguous-short-word` (`yo` es→en) y `cognate-trap` (`red` en→es)
+  con `mustDifferFromSource`; `tests/evals/quality.test.ts`, `live.test.ts` y `echo.ts`
+  detectan eco exacto normalizando mayúsculas y espacios; test rojo inicial en
+  `tests/unit/prompt.test.ts`; `pnpm verify` verde. **Pendiente:** eval live manual
+  antes/después (no hay variables `EVAL_*` en el entorno de la sesión).
 
 ## Orden sugerido para las próximas sesiones
 
-1. P1-C1, P1-C2, P1-C3 y P1-C4 (correctitud y seguridad del envío).
+1. P1-C2, P1-C3 y P1-C4 (correctitud y seguridad del envío).
 2. P1-L1 (latencia con medición antes/después).
-3. P1-Q1 y P1-Q2 (prompt, fixtures y eval live manual).
+3. Cerrar la eval live manual de P1-Q3; después P1-Q1 y P1-Q2 (prompt, fixtures y eval live
+   manual).
 4. P1-C5 (decisión de caché y actualización de contrato).
