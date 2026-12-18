@@ -19,6 +19,23 @@ probado en Discord y con `pnpm verify` + matriz de `.vencord` verdes. El ítem 7
 el 2026-12-16. Los ítems 1a, 1b, 2, 3, 5 y 1c se cerraron el 2026-12-17 en la rama
 `feat/roadmap-next` con la matriz de verificación local.
 
+## Pendiente — pipeline de renderizado y traducción
+
+Detalle, mapa de código y criterios de aceptación: [`docs/pipeline.md`](pipeline.md). No se
+implementó en este PR; se trabajará en sesiones nuevas, un ítem por PR.
+
+| # | Ítem | Estado | Depende de |
+| --- | --- | --- | --- |
+| P1-C1 | Salida segura con placeholders y guarda de edición | Pendiente | — |
+| P1-C2 | Descartar respuestas tardías por generación | Pendiente | — |
+| P1-C3 | Timeout y cancelación en web/helper | Pendiente | — |
+| P1-C4 | Placeholders desconocidos y política de reintentos | Pendiente | — |
+| P1-C5 | Contrato de caché (messageId/contexto/endpoint) | Pendiente | — |
+| P1-R1 | Suscripción por mensaje, memoización y accesibilidad | Pendiente | — |
+| P1-L1 | Medir y acelerar llamadas y traducciones enviadas/recibidas | Pendiente | — |
+| P1-Q1 | Preservar alargamientos/risas (`xdddddddd`, `yesssss`→`siiiii`) | Pendiente | — |
+| P1-Q2 | Vocativos/slang por contexto (`babe`→`cariño`) y corpus anonimizado | Pendiente | — |
+
 ## Estado
 
 | # | Ítem | Estado | Depende de |

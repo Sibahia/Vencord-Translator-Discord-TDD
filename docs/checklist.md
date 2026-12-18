@@ -115,7 +115,11 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 ## Deuda abierta
 
-Sin deuda abierta: D1-D8 cerradas el 2026-12-14.
+Sin deuda del alcance `0.4.1`: D1-D8 cerradas el 2026-12-14.
+
+Trabajo nuevo pendiente para próximas sesiones en `docs/roadmap.md` y `docs/pipeline.md`:
+pipeline de renderizado/traducción (P1-C1..C5, P1-R1), velocidad de envío/recepción (P1-L1) y
+calidad de traducción (P1-Q1, P1-Q2). No altera el porcentaje del alcance actual.
 
 ## Definición de "listo para usuarios"
 

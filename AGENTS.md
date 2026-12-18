@@ -38,6 +38,7 @@ verifiable from the repository root.
 
 - `docs/checklist.md` — progress against the defined scope, with weights and debt.
 - `docs/architecture.md` — module boundaries and contracts.
+- `docs/pipeline.md` — current rendering/translation flow map and pending backlog.
 - `docs/testing.md` — test pyramid, fixtures, mocks, thresholds.
 - `docs/security.md` — threat model, secrets, endpoint rules.
 - `docs/workflow.md` — goals, worktrees, agents, skills, releases.
