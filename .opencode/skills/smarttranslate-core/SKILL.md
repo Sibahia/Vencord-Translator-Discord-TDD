@@ -10,7 +10,8 @@ description: Sanitizer, prompt, message content, cache, engine and error contrac
 ## Sanitizer
 
 Tokens: `[[ST_<nonce>_<index>]]`. The nonce is random per request and must not appear in the
-input; regenerate if it does.
+input; regenerate if it does. `createSafeNonce` rejects any candidate contained anywhere in
+the source text, not only token-shaped collisions.
 
 Extraction order: fenced code, inline code, custom emoji, mentions, timestamps, URLs,
 `@everyone`/`@here` (word-bounded, not inside emails/handles).
@@ -29,11 +30,21 @@ Invariants:
   JSON falls back to raw text plus unknown source. A valid `translation` must be non-blank;
   preserve its leading/trailing line breaks and Markdown exactly.
 - Rules require preserving placeholders, every line break and Markdown (`###`, `-`, `*`,
-  `**`, `_`, `||`, backticks, links). Rule 4 explicitly forbids removing `###`, `-`, `*`,
-  `**` or the 2-space indentation of nested list items.
-- Keep the system prompt compact: 6 rules and 549 characters for an English target
+  `**`, `_`, `||`, backticks, links). Rule 2 forbids copying source words valid in the
+  target language. Rule 4 explicitly forbids removing `###`, `-`, `*`, `**` or the 2-space
+  indentation of nested list items.
+- Keep the system prompt compact: 6 rules and 557 characters for an English target
   (2026-12-18 measurement). Do not reintroduce redundant rule lines; guards live in
   `tests/unit/prompt.test.ts`.
+
+## Response framing
+
+`core/framing.ts` (`stripResponseFraming`) strips one exact outer `<<<nonce` / `nonce>>>`
+pair and one separator newline on each side, preserving inner line breaks and Markdown. Any
+other nonce delimiter occurrence, unbalanced/duplicated pair or empty result throws
+`TranslationError("bad-response")` before restore and cache. Generic `<<<`/`>>>` without the
+nonce and token-shaped `[[ST_<nonce>_n]]` content pass untouched. `engine` calls it after
+`parseResponse` and before `restore`; rejected responses are never cached.
 
 ## Message content
 
@@ -48,10 +59,23 @@ selection or truncation contract.
 - Outgoing messages are keyed by content because their id is not stable yet.
 - Edits change the content hash; no explicit invalidation needed.
 
+## Outgoing safety
+
+- `core/outgoing.ts` owns pure send guards. `resolveOutgoingTranslation(value)` returns `null`
+  when `missingPlaceholders` is non-empty; with no missing placeholders it returns
+  `value.translation`. `translateOutgoing` shows `toast.outgoingMissingPlaceholders` (EN/ES)
+  and returns `null`, so the original message is kept instead of sending a partial translation.
+- `applyOutgoingTranslation(message, translate)` captures the original content, skips
+  empty/whitespace-only content, awaits `translate` and only assigns `message.content` when the
+  result is non-null and `message.content` still equals the captured original. It returns
+  whether it replaced the content. `onBeforeMessageSend` delegates to it so edits made while
+  the request is in flight are preserved.
+
 ## Engine
 
-`sanitize → cache check → in-flight dedupe → provider → restore → cache store`. It receives
-the provider, cache and scheduler as dependencies. It never imports Vencord.
+`sanitize → cache check → in-flight dedupe → provider → parse → strip framing → restore →
+cache store`. It receives the provider, cache and scheduler as dependencies. It never imports
+Vencord.
 
 - `ChatCompletionClient` returns `{ content, usage? }`; `usage` is optional.
 - Identical concurrent calls share one provider promise keyed by the cache key; results are
@@ -203,7 +227,7 @@ prompt, the message content or the API key.
 
 ## Efficiency guards
 
-- Prompt system 549 characters, 6 rules, no channel context payload; a typical message stays
+- Prompt system 557 characters, 6 rules, no channel context payload; a typical message stays
   under 700 characters total (measured 2026-12-18).
 - Adaptive `max_tokens`: `clamp(ceil((system + user) / 2), 256, 1024)` (average eval request
   ≈ 398 tokens vs fixed 1024).

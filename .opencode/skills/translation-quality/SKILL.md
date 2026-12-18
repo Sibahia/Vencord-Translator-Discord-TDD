@@ -20,12 +20,15 @@ Score each dimension 0–2; a release needs at least 10/12 on the fixture set.
 
 Required cases: gamer slang, standalone inside joke, sarcasm, profanity, mixed
 Spanish/English, fenced code with a URL inside, inline code, mentions, custom emoji, long
-message, RTL, prompt-injection attempt inside the target message.
+message, RTL, prompt-injection attempt inside the target message, ambiguous short word
+(`yo` es→en) and cognate trap (`red` en→es).
 
 Each case stores: target message, target language, expected properties (not a single golden
 string), preserved fragments and forbidden outputs (e.g. translated code, censored profanity).
-No prior channel context is stored or sent. The executable set lives in `evals/cases.json`;
-one case per required situation, tagged.
+Cases whose source echo is a known failure also set optional `mustDifferFromSource: true`; the
+harness rejects a normalized exact echo (case and repeated whitespace ignored). No prior
+channel context is stored or sent. The executable set lives in `evals/cases.json`; one case
+per required situation, tagged.
 
 ## Harness
 
@@ -34,9 +37,11 @@ pnpm eval                                        # offline: sanitizer, prompt, b
 EVAL_ENDPOINT=... EVAL_MODEL=... EVAL_API_KEY=... pnpm eval   # live, manual only
 ```
 
-- Offline evals: `tests/evals/quality.test.ts`, part of `pnpm test`, no network.
+- Offline evals: `tests/evals/quality.test.ts`, part of `pnpm test`, no network; validates
+  fixture schema, tags, prompt budget, delimiter framing and the source-echo helper.
 - Live evals: `tests/evals/live.test.ts`, skipped unless all three variables are set; logs counts
-  only and asserts preserved substrings, forbidden outputs and Arabic script for the RTL case.
+  only and asserts preserved substrings, forbidden outputs, Arabic script for the RTL case and
+  exact source echo for `mustDifferFromSource` fixtures.
 - The live run never executes on pull requests; a failing case is a prompt/regression signal,
   not proof of a single bad output.
 
@@ -55,8 +60,11 @@ Any change to `core/prompt.ts` must:
 2. Keep the JSON output contract and require preserving placeholders, line breaks and Markdown,
    explicitly forbidding removal of `###`, `-`, `*`, `**` and the 2-space indentation of
    nested list items.
-3. Add or update fixtures for the behavior it claims to improve.
-4. Show before/after on the fixture set, not a single example.
+3. Keep the rule forbidding copying source words merely because they are valid in the target
+   language, and keep the system prompt within the compact budget.
+4. Add or update fixtures for the behavior it claims to improve.
+5. Show before/after on the fixture set, not a single example. If live credentials are not
+   available, record the manual eval as pending instead of marking the item done.
 
 ## Cost guard
 

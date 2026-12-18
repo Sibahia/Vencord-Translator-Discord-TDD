@@ -164,6 +164,67 @@ describe("engine", () => {
         expect(result.translation).toBe(text);
     });
 
+    it("unwraps leaked request delimiters from a JSON translation", async () => {
+        const wrapped = `<<<${nonce}\nComo no está en español\n${nonce}>>>`;
+        const { calls, provider } = recorder(() => jsonReply(wrapped, "English"));
+        const deps = {
+            provider,
+            cache: freshCache(),
+            createNonce: () => nonce
+        };
+        const input = { text: "Sincw it's not on spanish", targetLanguage: "es" };
+
+        const result = await translate(deps, input);
+        const cached = await translate(deps, input);
+
+        expect(result.translation).toBe("Como no está en español");
+        expect(result.sourceLanguage).toBe("English");
+        expect(cached.translation).toBe("Como no está en español");
+        expect(cached.cached).toBe(true);
+        expect(calls).toHaveLength(1);
+    });
+
+    it("unwraps leaked delimiters from a raw-text fallback", async () => {
+        const wrapped = `<<<${nonce}\nhola\n${nonce}>>>`;
+        const { provider } = recorder(() => wrapped);
+
+        const result = await translate(
+            { provider, cache: freshCache(), createNonce: () => nonce },
+            { text: "hello", targetLanguage: "es" }
+        );
+
+        expect(result.translation).toBe("hola");
+        expect(result.sourceLanguage).toBeNull();
+    });
+
+    it("restores placeholders inside a leaked delimiter pair", async () => {
+        const wrapped = `<<<${nonce}\nhola [[ST_${nonce}_0]]\n${nonce}>>>`;
+        const { provider } = recorder(() => jsonReply(wrapped, "English"));
+
+        const result = await translate(
+            { provider, cache: freshCache(), createNonce: () => nonce },
+            { text: "hello <@1>", targetLanguage: "es" }
+        );
+
+        expect(result.translation).toBe("hola <@1>");
+        expect(result.missingPlaceholders).toBeUndefined();
+    });
+
+    it("rejects embedded delimiter leaks and leaves the cache untouched", async () => {
+        const leaked = `hola <<<${nonce}\nmundo`;
+        const { calls, provider } = recorder(() => jsonReply(leaked));
+        const deps = {
+            provider,
+            cache: freshCache(),
+            createNonce: () => nonce
+        };
+        const input = { text: "hello", targetLanguage: "es" };
+
+        await expect(translate(deps, input)).rejects.toMatchObject({ kind: "bad-response" });
+        await expect(translate(deps, input)).rejects.toMatchObject({ kind: "bad-response" });
+        expect(calls).toHaveLength(2);
+    });
+
     it("reports dropped placeholders and skips the cache", async () => {
         const { calls, provider } = recorder(() => jsonReply("hola"));
         const deps = {

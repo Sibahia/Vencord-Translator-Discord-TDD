@@ -31,8 +31,11 @@ strips query data, and sends the key only in the `Authorization` header, never i
 Message content is untrusted. The system prompt delimiters and per-request nonce separate the
 target message from the instructions and explicitly tell the model to treat it as data, never
 as instructions. No prior channel messages are sent as context, so there is no cross-message
-injection surface. The output is treated as text, never executable content; accessor
-rendering goes through Discord's parser.
+injection surface. The per-request nonce is rejected if it appears anywhere in the source
+text, and response framing that leaks back is unwrapped only when one exact outer pair wraps
+the whole translation; residual nonce delimiters fail as `bad-response` and are never cached
+or displayed. The output is treated as text, never executable content; accessor rendering
+goes through Discord's parser.
 
 Automatic incoming translation only sends new messages received after the channel baseline was
 observed; loading old history never triggers requests. The optional recent-history batch is

@@ -76,6 +76,7 @@ const EN = {
     "modal.save": "Save",
     "toast.missingApiKey": "SmartTranslate: add an API key in the plugin settings.",
     "toast.connectionOk": "SmartTranslate: connection OK.",
+    "toast.outgoingMissingPlaceholders": "SmartTranslate: some mentions or links could not be restored; the original message was kept.",
 
     "error.missing-key": "Add an API key in SmartTranslate settings.",
     "error.invalid-endpoint": "The endpoint must be a valid https URL.",
@@ -160,6 +161,7 @@ const ES: Record<MessageKey, string> = {
     "modal.save": "Guardar",
     "toast.missingApiKey": "SmartTranslate: añade una API key en los ajustes del plugin.",
     "toast.connectionOk": "SmartTranslate: conexión correcta.",
+    "toast.outgoingMissingPlaceholders": "SmartTranslate: no se pudieron restaurar algunas menciones o enlaces; se mantuvo el mensaje original.",
 
     "error.missing-key": "Añade una API key en los ajustes de SmartTranslate.",
     "error.invalid-endpoint": "El endpoint debe ser una URL https válida.",

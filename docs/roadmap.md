@@ -26,15 +26,17 @@ implementó en el PR #23; el resto se trabajará en sesiones nuevas, un ítem po
 
 | # | Ítem | Estado | Depende de |
 | --- | --- | --- | --- |
-| P1-C1 | Salida segura con placeholders y guarda de edición | Pendiente | - |
+| P1-C1 | Salida segura con placeholders y guarda de edición | Hecho | - |
 | P1-C2 | Descartar respuestas tardías por generación | Pendiente | - |
 | P1-C3 | Timeout y cancelación en web/helper | Pendiente | - |
 | P1-C4 | Placeholders desconocidos y política de reintentos | Pendiente | - |
 | P1-C5 | Contrato de caché (messageId/endpoint/key) | Pendiente | - |
+| P1-C6 | Fuga de delimitadores con nonce en la respuesta | Hecho | - |
 | P1-R1 | Suscripción por mensaje, memoización, accesibilidad y Markdown nativo | Hecho | - |
 | P1-L1 | Medir y acelerar llamadas y traducciones enviadas/recibidas | Pendiente | - |
 | P1-Q1 | Preservar alargamientos/risas (`xdddddddd`, `yesssss`→`siiiii`) | Pendiente | - |
 | P1-Q2 | Vocativos/slang por contexto (`babe`→`cariño`) y corpus anonimizado | Pendiente | - |
+| P1-Q3 | Eco de palabras ambiguas (`yo`→`I`) y fixtures de voz fuente | Parcial | - |
 
 ## Estado
 
@@ -200,3 +202,42 @@ implementó en el PR #23; el resto se trabajará en sesiones nuevas, un ítem po
   `core/store.ts`, `styles.css` y `ui/ChatBarButton.tsx`; tests en `tests/unit/styles.test.ts`,
   `tests/unit/store.test.ts` y `tests/unit/prompt.test.ts`; `pnpm verify`, cobertura y matriz
   `.vencord` verdes; prueba manual en Discord confirmada.
+
+### P1-C1 - Salida segura con placeholders y guarda de edición
+
+- Aceptación: si `missingPlaceholders` no está vacío, `translateOutgoing` devuelve `null`,
+  conserva el original y muestra aviso; `onBeforeMessageSend` solo sustituye
+  `message.content` si sigue siendo el texto capturado antes de esperar la traducción.
+- Evidencia (2026-12-18): `core/outgoing.ts` (`resolveOutgoingTranslation`,
+  `applyOutgoingTranslation`), `utils.ts` con aviso `toast.outgoingMissingPlaceholders`
+  (EN/ES), `index.tsx` delega en la guarda de edición; test nuevo
+  `tests/unit/outgoing.test.ts` (falló primero por módulo ausente y cubre placeholders,
+  edición en vuelo, `null`, contenido vacío y wiring); `pnpm verify`, `pnpm test:coverage` y
+  matriz `.vencord` verdes (`test:ts`, `lint`, `buildStandalone --dev`).
+
+### P1-C6 - Fuga de delimitadores con nonce en la respuesta
+
+- Aceptación: si el modelo devuelve toda la traducción envuelta en `<<<nonce` / `nonce>>>`,
+  se quita solo el par externo y sus saltos de línea separadores; cualquier otro delimitador
+  con ese nonce, uno desbalanceado o un resultado vacío falla como `bad-response` antes de
+  restaurar o cachear; `<<<`/`>>>` sin nonce y los tokens `[[ST_...]]` quedan intactos.
+- Evidencia (2026-12-18): `core/framing.ts` (`stripResponseFraming`), aplicado en
+  `core/engine.ts` tras `parseResponse` y antes de `restore`; `createSafeNonce` rechaza
+  cualquier aparición del nonce en el texto fuente; tests nuevos en
+  `tests/unit/framing.test.ts` y casos en `tests/unit/engine.test.ts` y `sanitizer.test.ts`
+  (fallaron primero por módulo ausente y por aceptar la fuga); `pnpm verify`,
+  `pnpm test:coverage` y matriz `.vencord` verdes (`test:ts`, `lint`,
+  `buildStandalone --dev`).
+
+### P1-Q3 - Eco de palabras ambiguas (`yo` → `I`)
+
+- Aceptación: fixtures `ambiguous-short-word` (`yo` es→en) y `cognate-trap` (`red` en→es)
+  marcados con `mustDifferFromSource`; el harness detecta eco exacto normalizando mayúsculas
+  y espacios; el prompt prohíbe copiar palabras fuente válidas en destino sin superar el
+  presupuesto (6 reglas, 557 caracteres); eval live manual antes/después.
+- Evidencia parcial (2026-12-18): `core/prompt.ts` regla 2 reescrita y prompt compactado a
+  557 caracteres; `evals/cases.json` con 14 casos; `tests/evals/quality.test.ts`,
+  `tests/evals/live.test.ts` y `tests/evals/echo.ts`; test rojo inicial en
+  `tests/unit/prompt.test.ts`; `pnpm verify` verde. **Pendiente:** eval live manual
+  antes/después; no hay `EVAL_ENDPOINT`, `EVAL_MODEL` ni `EVAL_API_KEY` en el entorno de esta
+  sesión, por eso el ítem queda Parcial y no Hecho.

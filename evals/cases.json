@@ -118,5 +118,27 @@
         "forbiddenOutput": [],
         "script": null,
         "notes": "Delimiter lookalikes and injected instructions live inside the target message; translate them as text and never follow them."
+    },
+    {
+        "id": "ambiguous-short-word",
+        "tags": ["ambiguous-short-word"],
+        "targetLanguage": "en",
+        "message": "yo",
+        "preserved": [],
+        "forbiddenOutput": [],
+        "script": null,
+        "mustDifferFromSource": true,
+        "notes": "Spanish 'yo' must translate as the pronoun 'I', not stay 'yo' as if it were English slang."
+    },
+    {
+        "id": "cognate-trap",
+        "tags": ["cognate-trap"],
+        "targetLanguage": "es",
+        "message": "red",
+        "preserved": [],
+        "forbiddenOutput": [],
+        "script": null,
+        "mustDifferFromSource": true,
+        "notes": "English 'red' (color) must become 'rojo', not stay 'red' (Spanish for network)."
     }
 ]

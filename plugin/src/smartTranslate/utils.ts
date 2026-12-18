@@ -23,6 +23,7 @@ import { translate as runTranslation } from "./core/engine";
 import { toTranslationError, userMessageFor } from "./core/errors";
 import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { targetLanguageFor } from "./core/languages";
+import { resolveOutgoingTranslation } from "./core/outgoing";
 import { createRequestScheduler } from "./core/scheduler";
 import { createTranslationStore } from "./core/store";
 import type { MessageLike, TokenUsage, TranslationValue } from "./core/types";
@@ -282,7 +283,12 @@ export async function translateOutgoing(text: string): Promise<string | null> {
     try {
         const targetLanguage = targetLanguageFor("outgoing", settings.store);
         const value = await translateText(text, targetLanguage);
-        return value.translation;
+        const translation = resolveOutgoingTranslation(value);
+        if (translation === null) {
+            showToast({ text: tr("toast.outgoingMissingPlaceholders"), variant: "critical" });
+            return null;
+        }
+        return translation;
     } catch (error) {
         showToast({ text: errorMessage(error), variant: "critical" });
         return null;

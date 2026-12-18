@@ -15,6 +15,9 @@ All notable changes to this project are documented here. Format based on
   `**`, `_`, `||`, backticks, links) and explicitly forbids removing Markdown prefixes,
   bold markers or the 2-space indentation of nested list items, and `parseResponse` preserves
   meaningful leading and trailing line breaks instead of trimming the translation.
+- Prompt rule 2 forbids copying source words merely because they are valid in the target
+  language (6 rules, 557 characters for an English target). Eval fixtures now cover ambiguous
+  short words (`yo` → `I`) and cognate traps (`red` → `rojo`) with an exact source-echo check.
 - Sanitizer also protects `@everyone` and `@here` with per-request nonce tokens.
 - The translation accessory now renders parsed output through Discord's native
   `Parser.parse` (headings, lists, links and emoji links) inside a single block wrapper
@@ -26,6 +29,16 @@ All notable changes to this project are documented here. Format based on
 - Translation store subscriptions are per message id, so publishing or clearing one entry
   notifies only the affected accessory; callers subscribe with `subscribe(messageId,
   listener)`.
+
+### Fixed
+
+- Outgoing auto-translation now keeps the original message and shows a warning when the model
+  drops a placeholder, instead of sending the partial translation. The pre-send hook no longer
+  overwrites a message edited while the translation was in flight.
+- Translations no longer display or cache leaked request framing delimiters (`<<<nonce` /
+  `nonce>>>`): a single exact outer pair is unwrapped and any remaining nonce delimiter fails
+  as an unusable response. The per-request nonce is also rejected if it appears anywhere in
+  the source text.
 
 ### Removed
 

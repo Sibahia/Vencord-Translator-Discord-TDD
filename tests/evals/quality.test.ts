@@ -4,6 +4,7 @@ import cases from "../../evals/cases.json";
 import { isSupportedLanguage, languageName } from "../../plugin/src/smartTranslate/core/languages";
 import { buildPrompt, parseResponse } from "../../plugin/src/smartTranslate/core/prompt";
 import { isLossless, restore, sanitize } from "../../plugin/src/smartTranslate/core/sanitizer";
+import { echoesSource } from "./echo";
 
 interface EvalCase {
     id: string;
@@ -13,6 +14,7 @@ interface EvalCase {
     preserved: string[];
     forbiddenOutput: string[];
     script: "arabic" | null;
+    mustDifferFromSource?: boolean;
     notes: string;
 }
 
@@ -32,7 +34,9 @@ const REQUIRED_TAGS = [
     "custom-emoji",
     "long-message",
     "rtl",
-    "injection"
+    "injection",
+    "ambiguous-short-word",
+    "cognate-trap"
 ];
 
 function occurrences(haystack: string, needle: string): number {
@@ -56,7 +60,33 @@ describe("eval fixture set", () => {
         for (const fixture of fixtures) {
             expect(isSupportedLanguage(fixture.targetLanguage), fixture.id).toBe(true);
             expect(fixture.notes.trim(), fixture.id).not.toBe("");
+            if (fixture.mustDifferFromSource !== undefined) {
+                expect(typeof fixture.mustDifferFromSource, fixture.id).toBe("boolean");
+            }
         }
+    });
+
+    it("requires the exact source-echo check for the ambiguous source cases", () => {
+        const tags = ["ambiguous-short-word", "cognate-trap"];
+
+        for (const tag of tags) {
+            const fixture = fixtures.find(item => item.tags.includes(tag));
+            expect(fixture, tag).toBeDefined();
+            expect(fixture?.mustDifferFromSource, tag).toBe(true);
+        }
+    });
+});
+
+describe("source echo check", () => {
+    it("detects an exact echo ignoring case and surrounding whitespace", () => {
+        expect(echoesSource("yo", "  YO  ")).toBe(true);
+        expect(echoesSource("yo", "yo\n")).toBe(true);
+    });
+
+    it("does not flag a real translation or a longer word containing the source", () => {
+        expect(echoesSource("yo", "I")).toBe(false);
+        expect(echoesSource("yo", "you")).toBe(false);
+        expect(echoesSource("red", "rojo")).toBe(false);
     });
 });
 
