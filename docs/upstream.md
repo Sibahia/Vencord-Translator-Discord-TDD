@@ -6,8 +6,14 @@
 
 - repository: `Vendicated/Vencord`
 - ref: `main`
-- commit: `a27255465f7c22389c6347a666dce4d70153e520` (2026-12-14)
+- commit: `69557744dcd57933f60172bb725d8967eb2b1b9f` (2026-12-17)
 - per-file blob SHAs for `src/plugins/translate/*`
+
+Bump from `a2725546` to `69557744` on 2026-12-17: upstream advanced 4 commits touching
+8 files (`constants.ts`, `extensions.ts`, `plugins/_api/badges`, `plugins/betterFolders`,
+`plugins/betterYoutubeEmbeds.desktop`, `webpack/common/utils.ts`); none of the tracked
+`src/plugins/translate/*` files changed, so the blob SHAs and the plugin adaptation are
+unchanged.
 
 Verified facts that differ from older design notes:
 
