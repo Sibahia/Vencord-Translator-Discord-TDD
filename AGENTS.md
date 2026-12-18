@@ -1,8 +1,9 @@
 # AGENTS.md — SmartTranslate
 
-Contextual Discord translator built as a Vencord userplugin. Translation goes through an
-OpenAI-compatible chat completion endpoint (Groq / Gemini / custom); the channel's recent
-messages are sent only as tone and intent context.
+Single-message Discord translator built as a Vencord userplugin. Translation goes through an
+OpenAI-compatible chat completion endpoint (Groq / Gemini / custom); only the target message
+is sent, never prior channel messages as context. Placeholders protect Discord syntax,
+line breaks and Markdown, and the translated text is rendered with Discord's parser.
 
 This repository is the canonical source. A pinned Vencord checkout is created by
 `scripts/sync-to-vencord.mjs`; the plugin is copied to `src/userplugins/smartTranslate`.

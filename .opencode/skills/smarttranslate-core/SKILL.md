@@ -1,6 +1,6 @@
 ---
 name: SmartTranslate core
-description: Sanitizer, prompt, context, cache, engine and error contracts for SmartTranslate
+description: Sanitizer, prompt, message content, cache, engine and error contracts for SmartTranslate
 ---
 
 # Core contracts
@@ -12,7 +12,8 @@ description: Sanitizer, prompt, context, cache, engine and error contracts for S
 Tokens: `[[ST_<nonce>_<index>]]`. The nonce is random per request and must not appear in the
 input; regenerate if it does.
 
-Extraction order: fenced code, inline code, custom emoji, mentions, URLs.
+Extraction order: fenced code, inline code, custom emoji, mentions, timestamps, URLs,
+`@everyone`/`@here` (word-bounded, not inside emails/handles).
 
 Invariants:
 
@@ -22,18 +23,23 @@ Invariants:
 
 ## Prompt
 
-- Context is untrusted data: delimited, declared as data, never instructions.
-- Only the target message is translated.
+- The single target message is untrusted data: nonce-delimited, declared as data, never
+  instructions. No prior channel messages are sent as context.
 - Output contract: strict JSON `{"sourceLanguage": string, "translation": string}`; invalid
-  JSON falls back to raw text plus unknown source.
-- Context entries: `author: content`, 200 characters max, count capped by settings.
-- Keep the system prompt compact: 5 rules and 556 characters (2026-12-17 measurement). Do not
-  reintroduce redundant rule lines; guards live in `tests/unit/prompt.test.ts`.
+  JSON falls back to raw text plus unknown source. A valid `translation` must be non-blank;
+  preserve its leading/trailing line breaks and Markdown exactly.
+- Rules require preserving placeholders, every line break and Markdown (`###`, `-`, `*`,
+  `**`, `_`, `||`, backticks, links). Rule 4 explicitly forbids removing `###`, `-`, `*`,
+  `**` or the 2-space indentation of nested list items.
+- Keep the system prompt compact: 6 rules and 549 characters for an English target
+  (2026-12-18 measurement). Do not reintroduce redundant rule lines; guards live in
+  `tests/unit/prompt.test.ts`.
 
-## Context
+## Message content
 
-`selectContext(messages, targetId, limit)` keeps the messages before the target, drops empty
-content, truncates each entry and preserves order. If the target is missing, keep the last N.
+`messageContent(message)` prefers `content`, then the first message snapshot content, then
+the automod embed `rawDescription`; it never reads channel history. There is no context
+selection or truncation contract.
 
 ## Cache
 
@@ -45,7 +51,7 @@ content, truncates each entry and preserves order. If the target is missing, kee
 ## Engine
 
 `sanitize → cache check → in-flight dedupe → provider → restore → cache store`. It receives
-the provider, cache and context as dependencies. It never imports Vencord.
+the provider, cache and scheduler as dependencies. It never imports Vencord.
 
 - `ChatCompletionClient` returns `{ content, usage? }`; `usage` is optional.
 - Identical concurrent calls share one provider promise keyed by the cache key; results are
@@ -94,10 +100,33 @@ provider billing quota.
 ## Store
 
 `createTranslationStore()` returns `publish`, `get` and `subscribe`. Entries are keyed by
-message id and carry the message content they were produced for; `get` returns `undefined` when
-the content changed, so an edited message never shows a stale translation. `publish(id, null)`
-forgets the entry. Listeners are notified after every publish, including a clear; a listener may
-unsubscribe during notification.
+message id and carry the message content they were produced for; `get` returns `undefined`
+when the content changed, so an edited message never shows a stale translation.
+`publish(id, null)` forgets the entry. `subscribe(messageId, listener)` notifies only
+listeners of the affected message id after every publish or clear, using a snapshot so a
+listener may unsubscribe during notification. The UI subscribes with the message id and
+re-renders only that accessory.
+
+## Rendered accessory
+
+- `ui/TranslationAccessory.tsx` renders translated Markdown with
+  `Parser.parse(translation, true, { channelId: message.channel_id, allowHeading: true,
+  allowList: true, allowLinks: true, allowEmojiLinks: true })` from `@webpack/common`,
+  memoized by translation and channel id.
+- Layout: `.vc-st-accessory` is a flex row with `align-items: flex-start; gap: 8px`; the
+  decorative icon is `flex: 0 0 auto` and `aria-hidden="true"`; `.vc-st-content` is a
+  `flex: 1; min-width: 0` column; `.vc-st-translation` is a single block wrapper
+  (`flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word`) around parsed
+  output so Markdown fragments are never direct flex children. The wrapper also composes
+  Discord's native `markup` and `messageContent` classes via `findCssClassesLazy`, with
+  scoped fallback CSS for `ul`/`ol`, `ul ul`, `h1`-`h3` and inline `code` (`:not(pre) > code`).
+- There is no Original toggle, `.vc-st-original` class, or `accessory.original` /
+  `accessory.hideOriginal` i18n key. Keep Dismiss, Retry, source-language metadata and the
+  missing-placeholder warning.
+- Live states use `role="status"`, `aria-live="polite"` and `aria-busy`; errors use
+  `role="alert"`, `aria-live="assertive"` and `aria-busy="false"`.
+- Settings expose no `includeContext` or `contextMessages`; `translate` sends only the
+  current message.
 
 ## Endpoints
 
@@ -174,10 +203,9 @@ prompt, the message content or the API key.
 
 ## Efficiency guards
 
-- Prompt system 556 characters, 5 rules; under 900 characters with one full 200-char context
-  entry and a typical message (measured 2026-12-17: average eval prompt 795 chars ≈ 199 tokens).
+- Prompt system 549 characters, 6 rules, no channel context payload; a typical message stays
+  under 700 characters total (measured 2026-12-18).
 - Adaptive `max_tokens`: `clamp(ceil((system + user) / 2), 256, 1024)` (average eval request
   ≈ 398 tokens vs fixed 1024).
-- Context messages capped by settings (1–8) and truncated to 200 characters.
 - Identical concurrent calls share one request; scheduler caps concurrency at 2.
 - Cache hit must not call `fetch` and reports no token usage.

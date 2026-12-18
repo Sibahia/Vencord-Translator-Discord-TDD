@@ -4,7 +4,9 @@
  */
 
 import type { Message } from "@vencord/discord-types";
-import { Parser, UserStore, useEffect, useState } from "@webpack/common";
+import { classes } from "@utils/misc";
+import { findCssClassesLazy } from "@webpack";
+import { Parser, UserStore, useEffect, useMemo, useState } from "@webpack/common";
 
 import { isOwnMessage, shouldAutoTranslate } from "../core/autoTranslate";
 import { messageContent } from "../core/context";
@@ -29,9 +31,11 @@ import {
 } from "../utils";
 import { SmartTranslateIcon } from "./ChatBarButton";
 
+const MarkupClasses = findCssClassesLazy("markup", "codeContainer");
+const MessageContentClasses = findCssClassesLazy("messageContent", "markupRtl");
+
 export function TranslationAccessory({ message }: { message: Message; }) {
     const [, bump] = useState(0);
-    const [showOriginal, setShowOriginal] = useState(false);
     const {
         uiLanguage,
         targetLanguage,
@@ -52,11 +56,27 @@ export function TranslationAccessory({ message }: { message: Message; }) {
         "customApiKey"
     ]);
 
-    useEffect(() => subscribeTranslations(() => bump(version => version + 1)), []);
+    useEffect(
+        () => subscribeTranslations(message.id, () => bump(version => version + 1)),
+        [message.id]
+    );
 
     const locale = resolveLocale(uiLanguage);
     const content = messageContent(message);
     const state = getTranslationState(message.id, content, targetLanguage);
+    const translation = state?.status === "ready" ? state.value.translation : null;
+    const parsedTranslation = useMemo(
+        () => translation === null
+            ? null
+            : Parser.parse(translation, true, {
+                channelId: message.channel_id,
+                allowHeading: true,
+                allowList: true,
+                allowLinks: true,
+                allowEmojiLinks: true
+            }),
+        [translation, message.channel_id]
+    );
 
     useEffect(() => {
         const enabled = syncIncomingTracking();
@@ -102,63 +122,66 @@ export function TranslationAccessory({ message }: { message: Message; }) {
 
     if (state.status === "loading") {
         return (
-            <span className={cl("accessory")}>
+            <div className={cl("accessory")} role="status" aria-live="polite" aria-busy="true">
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
-                {t(locale, "accessory.translating")}
-            </span>
+                <div className={cl("content")}>
+                    <span>{t(locale, "accessory.translating")}</span>
+                </div>
+            </div>
         );
     }
 
     if (state.status === "error") {
         return (
-            <span className={cl("accessory", "accessory-error")}>
+            <div className={cl("accessory", "accessory-error")} role="alert" aria-live="assertive" aria-busy="false">
                 <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
-                {userMessageFor(state.kind, locale)}{" "}
-                <button
-                    className={cl("badge", "badge-interactive")}
-                    onClick={() => void retryTranslation(message)}
-                >
-                    {t(locale, "accessory.retry")}
-                </button>{" "}
-                {dismiss}
-            </span>
+                <div className={cl("content")}>
+                    <span>{userMessageFor(state.kind, locale)}</span>
+                    <div className={cl("meta")}>
+                        <button
+                            className={cl("badge", "badge-interactive")}
+                            onClick={() => void retryTranslation(message)}
+                        >
+                            {t(locale, "accessory.retry")}
+                        </button>
+                        {dismiss}
+                    </div>
+                </div>
+            </div>
         );
     }
 
-    const { translation, sourceLanguage, missingPlaceholders } = state.value;
+    const { sourceLanguage, missingPlaceholders } = state.value;
     const source = sourceLanguage ? languageLabel(sourceLanguage, locale) : null;
     const displaySource = source && locale === "es" ? source.toLocaleLowerCase(locale) : source;
     const flag = sourceLanguage ? languageFlag(sourceLanguage) : null;
 
     return (
-        <span className={cl("accessory")}>
+        <div className={cl("accessory")} role="status" aria-live="polite" aria-busy="false">
             <SmartTranslateIcon width={16} height={16} className={cl("accessory-icon")} />
-            {Parser.parse(translation)}
-            <span className={cl("meta")}>
-                <span className={cl("badge", "badge-muted")}>
-                    {flag ? <span aria-hidden="true">{flag}</span> : null}
-                    {displaySource
-                        ? t(locale, "accessory.translatedFrom", { language: displaySource })
-                        : t(locale, "accessory.translated")}
-                </span>
-                <button
-                    className={cl("badge", "badge-interactive")}
-                    onClick={() => setShowOriginal(previous => !previous)}
-                >
-                    {t(locale, showOriginal ? "accessory.hideOriginal" : "accessory.original")}
-                </button>
-                {dismiss}
-            </span>
-            {missingPlaceholders?.length
-                ? (
-                    <span className={cl("warning")}>
-                        {t(locale, "accessory.missingPlaceholders")}
+            <div className={cl("content")}>
+                <div className={classes(
+                    cl("translation"),
+                    MarkupClasses.markup,
+                    MessageContentClasses.messageContent
+                )}>{parsedTranslation}</div>
+                {missingPlaceholders?.length
+                    ? (
+                        <span className={cl("warning")}>
+                            {t(locale, "accessory.missingPlaceholders")}
+                        </span>
+                    )
+                    : null}
+                <div className={cl("meta")}>
+                    <span className={cl("badge", "badge-muted")}>
+                        {flag ? <span aria-hidden="true">{flag}</span> : null}
+                        {displaySource
+                            ? t(locale, "accessory.translatedFrom", { language: displaySource })
+                            : t(locale, "accessory.translated")}
                     </span>
-                )
-                : null}
-            {showOriginal
-                ? <span className={cl("original")}>{Parser.parse(content)}</span>
-                : null}
-        </span>
+                    {dismiss}
+                </div>
+            </div>
+        </div>
     );
 }

@@ -26,11 +26,13 @@ to the active provider; the key is never logged or included in error messages. M
 detection derives `GET /models` from the active endpoint, rejects credentials in the URL,
 strips query data, and sends the key only in the `Authorization` header, never in the URL.
 
-### 2. Prompt injection from channel context
+### 2. Prompt injection from message content
 
-Context messages are untrusted. The system prompt delimiters separate context from the target
-message and explicitly instruct the model to treat context as data. Only the target message is
-translated, and the output is treated as text, never as executable content.
+Message content is untrusted. The system prompt delimiters and per-request nonce separate the
+target message from the instructions and explicitly tell the model to treat it as data, never
+as instructions. No prior channel messages are sent as context, so there is no cross-message
+injection surface. The output is treated as text, never executable content; accessor
+rendering goes through Discord's parser.
 
 Automatic incoming translation only sends new messages received after the channel baseline was
 observed; loading old history never triggers requests. The optional recent-history batch is

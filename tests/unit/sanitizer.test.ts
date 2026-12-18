@@ -7,7 +7,7 @@ const NONCE = "abc123";
 describe("sanitizer", () => {
     it("round-trips Discord syntax losslessly", () => {
         const text = [
-            "mira <@123> y <#456>",
+            "mira <@123> y <@!42> <@&555> <#456> @everyone @here",
             "```js",
             "const url = 'https://example.com/x';",
             "```",
@@ -15,6 +15,15 @@ describe("sanitizer", () => {
         ].join("\n");
 
         expect(isLossless(text, NONCE)).toBe(true);
+    });
+
+    it("protects @everyone and @here without touching emails or handles", () => {
+        const { text, tokens } = sanitize("hola @everyone, avisa a @here y a foo@here.com", NONCE);
+
+        expect(tokens).toEqual(["@everyone", "@here"]);
+        expect(text).not.toContain("@everyone");
+        expect(text).not.toContain("@here,");
+        expect(text).toContain("foo@here.com");
     });
 
     it("never leaks the original tokens into the sanitized text", () => {

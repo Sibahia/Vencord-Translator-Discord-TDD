@@ -28,7 +28,8 @@ const PATTERNS: readonly RegExp[] = [
     /<a?:[A-Za-z0-9_~]+:\d+>/g,
     /<(?:@[!&]?|#)\d+>/g,
     /<t:\d+(?::[tTdDfFR])?>/g,
-    /https?:\/\/[^\s<>`]+/g
+    /https?:\/\/[^\s<>`]+/g,
+    /(?<![\w@])@(?:everyone|here)\b/g
 ];
 
 const NONCE_SHAPE = /^[a-z0-9]{4,32}$/;

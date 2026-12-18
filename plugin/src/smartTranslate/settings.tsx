@@ -247,28 +247,6 @@ export const settings = definePluginSettings({
             return languageOptions("en");
         }
     },
-    includeContext: {
-        type: OptionType.BOOLEAN,
-        get displayName() {
-            return tr("settings.includeContext.displayName");
-        },
-        get description() {
-            return tr("settings.includeContext.description");
-        },
-        default: true
-    },
-    contextMessages: {
-        type: OptionType.SLIDER,
-        get displayName() {
-            return tr("settings.contextMessages.displayName");
-        },
-        get description() {
-            return tr("settings.contextMessages.description");
-        },
-        markers: [1, 2, 3, 4, 5, 6, 7, 8],
-        default: 4,
-        stickToMarkers: true
-    },
     autoTranslate: {
         type: OptionType.BOOLEAN,
         get displayName() {
@@ -315,10 +293,4 @@ export const settings = definePluginSettings({
     usageInputTokens: hiddenInternalNumber(),
     usageOutputTokens: hiddenInternalNumber(),
     usageTotalTokens: hiddenInternalNumber()
-}, {
-    contextMessages: {
-        hidden() {
-            return !this.store.includeContext;
-        }
-    }
 });

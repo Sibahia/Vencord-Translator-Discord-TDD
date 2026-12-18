@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import cases from "../../evals/cases.json";
 import { translate } from "../../plugin/src/smartTranslate/core/engine";
-import type { ContextEntry, TranslationValue } from "../../plugin/src/smartTranslate/core/types";
+import type { TranslationValue } from "../../plugin/src/smartTranslate/core/types";
 import {
     createOpenAiCompatibleClient,
     type FetchLike
@@ -18,7 +18,6 @@ interface EvalCase {
     id: string;
     tags: string[];
     targetLanguage: string;
-    context: ContextEntry[];
     message: string;
     preserved: string[];
     forbiddenOutput: string[];
@@ -56,7 +55,6 @@ describe.skipIf(!enabled)("live translation evals", () => {
                 {
                     text: fixture.message,
                     targetLanguage: fixture.targetLanguage,
-                    context: fixture.context,
                     namespace: `eval-${model}`
                 }
             );

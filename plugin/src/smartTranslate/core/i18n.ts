@@ -8,7 +8,7 @@ export const SUPPORTED_LOCALES = ["es", "en"] as const;
 export type Locale = typeof SUPPORTED_LOCALES[number];
 
 const EN = {
-    "plugin.description": "Context-aware translation through any OpenAI-compatible endpoint.",
+    "plugin.description": "Single-message translation through any OpenAI-compatible endpoint.",
 
     "settings.uiLanguage.displayName": "Interface language",
     "settings.uiLanguage.description": "Language used by SmartTranslate settings, menus and messages.",
@@ -44,10 +44,6 @@ const EN = {
     "settings.targetLanguage.description": "Language used for messages you translate to read.",
     "settings.outgoingLanguage.displayName": "Translate my sent messages into",
     "settings.outgoingLanguage.description": "Language used when automatically translating your outgoing messages.",
-    "settings.includeContext.displayName": "Include channel context",
-    "settings.includeContext.description": "Send recent channel messages as tone context. They go to the endpoint.",
-    "settings.contextMessages.displayName": "Context messages",
-    "settings.contextMessages.description": "How many recent messages to use as context",
     "settings.autoTranslate.displayName": "Auto-translate outgoing messages",
     "settings.autoTranslate.description": "Translate outgoing messages into the outgoing language before sending. Adds latency to every send.",
     "settings.autoTranslateIncoming.displayName": "Auto-translate incoming messages",
@@ -58,8 +54,6 @@ const EN = {
     "accessory.translating": "Translating…",
     "accessory.dismiss": "Dismiss",
     "accessory.retry": "Retry",
-    "accessory.original": "Original",
-    "accessory.hideOriginal": "Hide original",
     "accessory.translatedFrom": "translated from {language}",
     "accessory.translated": "translated",
     "accessory.missingPlaceholders": "Some mentions or links could not be restored.",
@@ -98,7 +92,7 @@ const EN = {
 export type MessageKey = keyof typeof EN;
 
 const ES: Record<MessageKey, string> = {
-    "plugin.description": "Traducción contextual mediante cualquier endpoint compatible con OpenAI.",
+    "plugin.description": "Traducción de mensajes mediante cualquier endpoint compatible con OpenAI.",
 
     "settings.uiLanguage.displayName": "Idioma de la interfaz",
     "settings.uiLanguage.description": "Idioma de los ajustes, menús y mensajes de SmartTranslate.",
@@ -134,10 +128,6 @@ const ES: Record<MessageKey, string> = {
     "settings.targetLanguage.description": "Idioma usado para los mensajes que traduces para leer.",
     "settings.outgoingLanguage.displayName": "Traducir mis mensajes enviados a",
     "settings.outgoingLanguage.description": "Idioma usado al traducir automáticamente tus mensajes antes de enviarlos.",
-    "settings.includeContext.displayName": "Incluir contexto del canal",
-    "settings.includeContext.description": "Envía mensajes recientes del canal como contexto de tono. Se envían al endpoint.",
-    "settings.contextMessages.displayName": "Mensajes de contexto",
-    "settings.contextMessages.description": "Cuántos mensajes recientes usar como contexto",
     "settings.autoTranslate.displayName": "Auto-traducir mensajes enviados",
     "settings.autoTranslate.description": "Traduce tus mensajes al idioma de salida antes de enviarlos. Añade latencia a cada envío.",
     "settings.autoTranslateIncoming.displayName": "Auto-traducir mensajes recibidos",
@@ -148,8 +138,6 @@ const ES: Record<MessageKey, string> = {
     "accessory.translating": "Traduciendo…",
     "accessory.dismiss": "Descartar",
     "accessory.retry": "Reintentar",
-    "accessory.original": "Original",
-    "accessory.hideOriginal": "Ocultar original",
     "accessory.translatedFrom": "traducido del {language}",
     "accessory.translated": "traducido",
     "accessory.missingPlaceholders": "No se pudieron restaurar algunas menciones o enlaces.",

@@ -18,14 +18,14 @@ import {
     selectHistoryBatch
 } from "./core/autoTranslate";
 import { createCache } from "./core/cache";
-import { messageContent, selectContext } from "./core/context";
+import { messageContent } from "./core/context";
 import { translate as runTranslation } from "./core/engine";
 import { toTranslationError, userMessageFor } from "./core/errors";
 import { resolveLocale, t, type Locale, type MessageKey } from "./core/i18n";
 import { targetLanguageFor } from "./core/languages";
 import { createRequestScheduler } from "./core/scheduler";
 import { createTranslationStore } from "./core/store";
-import type { ContextEntry, MessageLike, TokenUsage, TranslationValue } from "./core/types";
+import type { MessageLike, TokenUsage, TranslationValue } from "./core/types";
 import { recordDailyUsage, type UsageStore } from "./core/usage";
 import type { FetchLike } from "./providers";
 import { createProviderClientCache } from "./providers/clientCache";
@@ -115,22 +115,15 @@ function channelMessages(channelId: string): MessageLike[] {
 
 async function translateText(
     text: string,
-    targetLanguage: string,
-    targetId?: string,
-    channelId?: string
+    targetLanguage: string
 ): Promise<TranslationValue> {
     const { client, namespace } = providerClients.get(providerSettings());
-
-    const context: ContextEntry[] = settings.store.includeContext && channelId
-        ? selectContext(channelMessages(channelId), targetId, settings.store.contextMessages)
-        : [];
 
     return runTranslation(
         { provider: client, cache, scheduler, onUsage: recordUsage },
         {
             text,
             targetLanguage,
-            context,
             namespace
         }
     );
@@ -266,7 +259,7 @@ export async function translateMessage(
     translations.publish(message.id, { status: "loading", content: text, targetLanguage });
 
     try {
-        const value = await translateText(text, targetLanguage, message.id, message.channel_id);
+        const value = await translateText(text, targetLanguage);
         translations.publish(message.id, { status: "ready", content: text, targetLanguage, value });
     } catch (error) {
         const normalized = toTranslationError(error);
@@ -283,12 +276,12 @@ export function retryTranslation(message: TranslateTarget): Promise<void> {
 }
 
 /** Returns `null` when the translation failed; the caller keeps the original text. */
-export async function translateOutgoing(text: string, channelId: string): Promise<string | null> {
+export async function translateOutgoing(text: string): Promise<string | null> {
     if (!text.trim()) return null;
 
     try {
         const targetLanguage = targetLanguageFor("outgoing", settings.store);
-        const value = await translateText(text, targetLanguage, undefined, channelId);
+        const value = await translateText(text, targetLanguage);
         return value.translation;
     } catch (error) {
         showToast({ text: errorMessage(error), variant: "critical" });

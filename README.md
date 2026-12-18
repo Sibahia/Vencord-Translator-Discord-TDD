@@ -1,11 +1,12 @@
 # SmartTranslate
 
-Context-aware Discord translator for [Vencord](https://github.com/Vendicated/Vencord).
+Single-message Discord translator for [Vencord](https://github.com/Vendicated/Vencord).
 
-Instead of translating word by word, SmartTranslate sends the recent channel messages as
-*tone context* to a chat model and translates only the target message. Slang, sarcasm,
-memes, profanity and intent survive the translation. Code blocks, mentions, custom emojis
-and URLs are replaced by opaque tokens before the request and restored afterwards.
+Instead of translating word by word, SmartTranslate sends only the current message to a chat
+model. Slang, sarcasm, memes, profanity and intent survive the translation while line breaks
+and Markdown are preserved. Code blocks, mentions, custom emojis, URLs, `@everyone`/`@here`,
+timestamps and inline code are replaced by opaque tokens before the request and restored
+afterwards; the result is rendered with Discord's native Markdown parser.
 
 > Status: `0.4.1`. The plugin targets Vencord `main` at the commit pinned in
 > [`vencord.lock.json`](vencord.lock.json); packaged releases are on the
@@ -13,8 +14,8 @@ and URLs are replaced by opaque tokens before the request and restored afterward
 
 ## Features
 
-- Contextual translation through any OpenAI-compatible endpoint (Groq, Gemini, OpenRouter
-  presets, plus a custom endpoint).
+- Translation of one message at a time through any OpenAI-compatible endpoint (Groq, Gemini,
+  OpenRouter presets, plus a custom endpoint); no channel history is sent.
 - Five entry points: message popover, message context menu, inline translation accessory,
   chat bar button and auto-translate before sending.
 - Opt-in incoming auto-translation: left-clicking the chat bar button opens an options modal
@@ -29,9 +30,13 @@ and URLs are replaced by opaque tokens before the request and restored afterward
   one; daily local token counter plus selected model context/max-output limits.
 - Identical concurrent translations share one request; a bounded FIFO queue (2 concurrent)
   retries 429 responses with backoff, and validated DNS results are cached for 30 seconds.
-- Discord syntax preservation: code blocks, inline code, mentions, custom emojis, URLs.
-- Bounded context (configurable message count and per-message truncation) with an
-  in-memory LRU cache; edits invalidate the cached entry.
+- Discord syntax preservation: fenced code, inline code, mentions, custom emojis, URLs,
+  timestamps, `@everyone`/`@here`; line breaks and Markdown (`###`, lists, quotes, bold,
+  italic, code) survive, and the accessory renders parsed output with Discord's native
+  `markup`/`messageContent` classes plus fallback styles for lists, headings and inline
+  code, in a block layout with no Original toggle, per-message subscriptions and accessible
+  live states.
+- In-memory LRU cache; edits invalidate the cached entry.
 - No new Vencord dependencies, no local inference, no telemetry.
 
 ## Install
@@ -128,8 +133,6 @@ enabled, and enabling a mode without an API key shows a warning toast.
 | Interface language | Spanish | Spanish or English for settings, menus, toasts and errors |
 | Translate incoming messages into | Spanish | Reading language for the accessory, menu and selection |
 | Translate my sent messages into | English | Outgoing language used before sending |
-| Include context | on | Recent channel messages used as tone context |
-| Context messages | 4 | 1–8 |
 | Auto-translate sent messages | off | Uses the outgoing language; adds latency to every send |
 | Auto-translate incoming messages | off | Uses the reading language; only new messages after enabling. Click the chat bar button for options, right-click for quick toggles |
 | Recent messages on enable | 0 | 0–20; when saving the chat bar options modal, translate up to this many existing messages from the current channel once |
@@ -156,7 +159,7 @@ Verification against Vencord is documented in [docs/testing.md](docs/testing.md)
 
 ## Privacy
 
-- Message content is sent to the configured translation endpoint only.
+- Only the message being translated is sent to the configured translation endpoint.
 - No analytics, no telemetry, no remote logging.
 - Translation cache, detected model lists and the DNS cache live in memory and are discarded
   when Discord restarts. The daily token counter stores only day + token counts in plugin

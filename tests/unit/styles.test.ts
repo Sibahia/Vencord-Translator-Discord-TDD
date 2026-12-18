@@ -29,12 +29,14 @@ const ALLOWED_THEME_TOKENS = new Set([
     "--interactive-active",
     "--background-base-low",
     "--background-secondary",
+    "--background-secondary-alt",
     "--background-tertiary",
     "--background-modifier-accent",
     "--background-modifier-hover",
     "--border-subtle",
     "--button-secondary-background",
-    "--button-secondary-background-hover"
+    "--button-secondary-background-hover",
+    "--font-code"
 ]);
 
 describe("plugin stylesheet", () => {
@@ -97,10 +99,101 @@ describe("plugin stylesheet", () => {
         );
         expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => dismissTranslation\(message\.id, content, targetLanguage\)\}/);
         expect(accessory).toMatch(/cl\("badge",\s*"badge-muted"\)/);
-        expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => setShowOriginal/);
-        // Retry must share the exact same button treatment as Original and Dismiss.
+        // Retry must share the exact same button treatment as Dismiss.
         expect(accessory).toMatch(/cl\("badge",\s*"badge-interactive"\)\}\s+onClick=\{\(\) => void retryTranslation/);
         expect(accessory).not.toContain("link-button");
+        expect(accessory).not.toContain("showOriginal");
+        expect(accessory).not.toContain("setShowOriginal");
+        expect(accessory).not.toContain("accessory.original");
+        expect(accessory).not.toContain("accessory.hideOriginal");
+        expect(accessory).not.toContain("Parser.parse(content");
+    });
+
+    it("removes the Original toggle and its stylesheet", () => {
+        expect(css).not.toContain(".vc-st-original");
+
+        const i18n = readFileSync(
+            join(import.meta.dirname, "..", "..", "plugin", "src", "smartTranslate", "core", "i18n.ts"),
+            "utf8"
+        );
+        expect(i18n).not.toContain('"accessory.original"');
+        expect(i18n).not.toContain('"accessory.hideOriginal"');
+    });
+
+    it("lays out the accessory as an icon plus one block translation wrapper", () => {
+        const card = /\.vc-st-accessory\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(card).toMatch(/display:\s*flex;/);
+        expect(card).toMatch(/align-items:\s*flex-start;/);
+        expect(card).toMatch(/gap:\s*8px;/);
+        expect(card).not.toMatch(/align-items:\s*center;/);
+        expect(card).not.toMatch(/flex-wrap:\s*wrap;/);
+
+        const content = /\.vc-st-content\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(content).toMatch(/display:\s*flex;/);
+        expect(content).toMatch(/flex-direction:\s*column;/);
+        expect(content).toMatch(/flex:\s*1;/);
+        expect(content).toMatch(/min-width:\s*0;/);
+
+        const translation = /\.vc-st-translation\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(translation).toMatch(/display:\s*block;/);
+        expect(translation).toMatch(/flex:\s*1;/);
+        expect(translation).toMatch(/min-width:\s*0;/);
+        expect(translation).toMatch(/white-space:\s*pre-wrap;/);
+        expect(translation).toMatch(/word-break:\s*break-word;/);
+    });
+
+    it("renders the translation with Discord's parser inside the block wrapper", () => {
+        const accessory = readFileSync(
+            join(import.meta.dirname, "..", "..", "plugin", "src", "smartTranslate", "ui", "TranslationAccessory.tsx"),
+            "utf8"
+        );
+
+        expect(accessory).toMatch(/useMemo\([\s\S]*?Parser\.parse\(/);
+        expect(accessory).toMatch(/Parser\.parse\(\s*translation,\s*true,\s*\{[\s\S]*?channelId:\s*message\.channel_id/);
+        expect(accessory).toContain('import { classes } from "@utils/misc";');
+        expect(accessory).toContain('import { findCssClassesLazy } from "@webpack";');
+        expect(accessory).toContain('const MarkupClasses = findCssClassesLazy("markup", "codeContainer");');
+        expect(accessory).toContain('const MessageContentClasses = findCssClassesLazy("messageContent", "markupRtl");');
+        expect(accessory).toMatch(
+            /className=\{classes\(\s*cl\("translation"\),\s*MarkupClasses\.markup,\s*MessageContentClasses\.messageContent\s*\)\}>\s*\{parsedTranslation\}/
+        );
+        expect(accessory).toContain('role="status"');
+        expect(accessory).toContain('aria-live="polite"');
+        expect(accessory).toContain("aria-busy");
+    });
+
+    it("adds fallback styles for Markdown lists, headings and inline code", () => {
+        const lists = /\.vc-st-translation ul,\s*\.vc-st-translation ol\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(lists).toMatch(/list-style:\s*disc;/);
+        expect(lists).toMatch(/padding-left:\s*1\.5em;/);
+        expect(lists).toMatch(/margin:\s*4px 0;/);
+
+        const nested = /\.vc-st-translation ul ul\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(nested).toMatch(/list-style-type:\s*circle;/);
+
+        const headings = /\.vc-st-translation h1,\s*\.vc-st-translation h2,\s*\.vc-st-translation h3\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(headings).toMatch(/font-weight:\s*700;/);
+        expect(headings).toMatch(/margin:\s*8px 0 4px;/);
+
+        for (const [tag, size] of [["h1", "1.5em"], ["h2", "1.25em"], ["h3", "1.05em"]] as const) {
+            const escapedSize = size.replace(".", "\\.");
+            expect(css).toMatch(new RegExp(`\\.vc-st-translation ${tag}\\s*\\{\\s*font-size:\\s*${escapedSize};`));
+        }
+
+        const inlineCode = /\.vc-st-translation :not\(pre\) > code\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
+        expect(inlineCode).toMatch(/background:\s*var\(--background-secondary-alt,\s*rgba\(255, 255, 255, 0\.06\)\);/);
+        expect(inlineCode).toMatch(/border:\s*1px solid var\(--border-subtle,\s*rgba\(255, 255, 255, 0\.08\)\);/);
+        expect(inlineCode).toMatch(/border-radius:\s*4px;/);
+        expect(inlineCode).toMatch(/padding:\s*0\.1em 0\.3em;/);
+        expect(inlineCode).toMatch(/font-family:\s*var\(--font-code\);/);
+    });
+
+    it("marks decorative translation icons hidden from assistive tech", () => {
+        const button = readFileSync(
+            join(import.meta.dirname, "..", "..", "plugin", "src", "smartTranslate", "ui", "ChatBarButton.tsx"),
+            "utf8"
+        );
+        expect(button).toMatch(/<svg[\s\S]*?aria-hidden="true"/);
     });
 
     it("shows the source language flag in the accessory", () => {

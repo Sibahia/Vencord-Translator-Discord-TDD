@@ -65,7 +65,7 @@ Project skills (`.opencode/skills/`, versioned, no scripts, no network):
 | Skill | Purpose |
 | --- | --- |
 | `vencord-api` | plugin hooks, settings, aliases, native IPC, known traps |
-| `smarttranslate-core` | sanitizer, prompt, context, cache and error contracts |
+| `smarttranslate-core` | sanitizer, prompt, message content, cache and error contracts |
 | `test-harness` | Vitest setup, mocks, fixtures, thresholds |
 | `repo-ops` | worktrees, branches, PR, rulesets, releases, secrets |
 | `translation-quality` | prompt rubric, adversarial fixtures, eval budget |
