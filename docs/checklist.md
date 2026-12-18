@@ -1,6 +1,6 @@
 # Checklist
 
-Estado verificado: 2026-12-17 · versión `0.4.0` · pin de Vencord `a2725546`.
+Estado verificado: 2026-12-17 · versión `0.4.0` · pin de Vencord `6955774`.
 
 Regla: marca `- [x]` solo con evidencia de la misma sesión (comando ejecutado o
 `path:line`). Porcentaje de bloque = ítems marcados / ítems totales; global = suma
@@ -107,7 +107,7 @@ Correcciones y mejoras en curso: ver `docs/roadmap.md`.
 
 - [x] `pnpm test:ts` verde en `.vencord/` (2026-12-17).
 - [x] `pnpm lint` verde en `.vencord/` (2026-12-17).
-- [x] Checkout en el commit pin `a2725546` (`pnpm sync`).
+- [x] Checkout en el commit pin `6955774` (`pnpm sync`).
 - [x] Copia sincronizada igual a `plugin/src/smartTranslate`.
 - [x] `pnpm buildStandalone --dev` verde con el plugin dentro (2026-12-17).
 - [x] Prueba manual en Discord (2026-12-17): modal de opciones, menú rápido con clic derecho, auto-traducción solo de mensajes nuevos, historial acotado una vez y sin retraducción automática.

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Changed
+
+- Bumped the pinned Vencord snapshot from `a2725546` to `69557744`. Upstream advanced four
+  commits touching non-plugin files only; no translation plugin adaptation or dependency
+  change was needed.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
