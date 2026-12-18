@@ -1,6 +1,6 @@
 # Pipeline de renderizado y traducción
 
-Estado: 2026-12-18 · `v0.4.1` + `Unreleased` · pin de Vencord `6955774`. Mapa del flujo
+Estado: 2026-12-18 · `v0.4.2` · pin de Vencord `6955774`. Mapa del flujo
 actual, ítems resueltos y backlog priorizado. No cambia contratos; si hay duda mandan
 `docs/architecture.md` y el código.
 

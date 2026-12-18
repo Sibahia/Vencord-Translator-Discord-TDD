@@ -9,7 +9,7 @@ menciones, emojis personalizados, URLs, `@everyone`/`@here`, timestamps y códig
 reemplazan por tokens opacos antes de la petición y se restauran después; el resultado se
 renderiza con el parser nativo de Markdown de Discord.
 
-> Estado: `0.4.1`. El plugin apunta a Vencord `main` en el commit fijado en
+> Estado: `0.4.2`. El plugin apunta a Vencord `main` en el commit fijado en
 > [`vencord.lock.json`](vencord.lock.json); las versiones empaquetadas están en
 > [Releases](https://github.com/Sibahia/Vencord-Translator-Discord-TDD/releases).
 
